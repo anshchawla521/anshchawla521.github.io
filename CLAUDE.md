@@ -5,8 +5,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## What this is
 
 Ansh Chawla's personal portfolio, a static site served by GitHub Pages from `master` at
-https://anshchawla521.github.io. No build step, no dependencies, no tests. Three files carry
-everything: `index.html`, `assets/css/main.css`, `assets/js/main.js`.
+https://anshchawla521.github.io. No build step, no dependencies, no tests. Four files carry
+everything: `index.html`, `assets/css/main.css`, `assets/js/main.js`, and `assets/js/rain.js`
+(the background effect, independent of the rest).
 
 The design intent matters: the site is set up so that **adding content means editing only
 `index.html`**, by copy-pasting an existing section. CSS and JS handle all behaviour generically.
@@ -50,6 +51,14 @@ iframe carries `width="640" height="390"` attributes, which are presentational h
 absolutely stretched to fill it. Do not reintroduce width/height/max-width rules on
 `.imagemain iframe`.
 
+**Background canvas.** `assets/js/rain.js` draws falling schematic components onto
+`<canvas id="rain">`, the first element in `<body>`, sitting at `z-index: -1` with
+`pointer-events: none`. It is self-contained: it touches nothing else, and deleting the canvas,
+the `<script>` tag and the file removes the feature completely. All 26 symbols are stroked into
+offscreen bitmaps once at startup (glow baked in), so each frame is one `drawImage` per falling
+component. Config lives in the `RAIN` object at the top of the file; `density` is calibrated for a
+desktop-sized window and scaled by viewport area unless `scaleWithViewport` is false.
+
 **Lightbox.** `#wrapper` has a `backdrop-filter`, which makes it a containing block for
 `position: fixed` descendants. Anything fullscreen must be attached to `<body>`, not inside the
 card — the old gallery modal lived inside `.imagegallery` and was silently clipped by the card.
@@ -72,6 +81,12 @@ layouts are therefore built from a plain wrapper div the JS never touches:
 `.split` is a normal block (stacked) below 1100px and a 45/55 grid at or above it. Only the lead
 media plus its body text go inside; galleries, extra videos and GitHub buttons stay outside and
 flow full width underneath.
+
+`#wrapper` exposes `--card-tint` and `--card-blur`, which control how much of the falling
+background reads through the card (thinner and much less blurred on phones, where the card covers
+nearly the whole screen). `--card-tint` feeds a `color-mix` against `--wrapper-color`, so it tracks
+whatever theme is active rather than hardcoding a colour. Raising `--card-blur` is the right lever
+if the background ever makes text hard to read.
 
 Breakpoints: `max-width: 795px` and `max-width: 380px` for phones, `min-width: 1100px` for the
 two-column desktop layout, plus `min-width: 1100px and max-height: 800px` for short laptop panels.

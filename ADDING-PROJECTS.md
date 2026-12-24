@@ -224,8 +224,8 @@ Put more `<img>` tags inside the same `<section>`:
 
 ### An image gallery
 
-Clicking any of these opens the fullscreen viewer, with arrow buttons, left/right keys, Escape to
-close and an "2 / 5" counter. Each `<div class="column">` is one column of the grid, so spread your
+Clicking any of these opens the fullscreen viewer: arrow buttons and left/right keys on a desktop,
+swipe sideways on a phone (swipe down to close), Escape to close, and a "2 / 5" counter. Each `<div class="column">` is one column of the grid, so spread your
 photos across the columns by hand:
 
 ```html
@@ -296,6 +296,27 @@ a leftover `id= ""` on the video div; it does nothing and you can leave it out o
 
 Put it at the end of the article, outside the `.split`. Add as many as you like with different
 labels — `#hover` has two ("View V1 on Github", "View V2 on Github").
+
+---
+
+## The falling background
+
+Not something you touch when adding a project, but worth knowing it exists. `assets/js/rain.js`
+drops schematic symbols (resistors, gates, a relay, a transformer and 22 others) down the page on a
+`<canvas id="rain">`. It is completely self-contained — delete the canvas tag, the `<script>` tag
+and the file and the site carries on as if it was never there.
+
+Two things you might want to change:
+
+- **The effect itself** — the `RAIN` object at the top of `assets/js/rain.js` holds density, speed,
+  size, opacity, drift, colour and the rotation/glow switches. To add another symbol, copy an entry
+  in the `SYMBOLS` list and draw it with canvas commands in its own little coordinate box.
+- **How much of it shows through the card** — `--card-tint` and `--card-blur` on `#wrapper` in
+  `main.css`. If text ever gets hard to read over the symbols, raise `--card-blur` first; that
+  softens the background without making the card look solid.
+
+It costs about 3.6 kB gzipped, loads nothing from the network, pauses when the tab is hidden, and
+shows a single still frame instead of animating for visitors whose system asks for reduced motion.
 
 ---
 

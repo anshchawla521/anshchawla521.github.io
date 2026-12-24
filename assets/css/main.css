@@ -278,6 +278,18 @@ body {
   background-size: 52px 52px, 52px 52px, 100% 100%, 100% 100%, 100% 100%;
   background-attachment: fixed, fixed, fixed, fixed, fixed;
 }
+/* Falling schematic components. Negative z-index keeps the canvas above
+   the page background but behind every bit of content, and pointer-events
+   none lets clicks reach the page (including click-outside-to-close). */
+#rain {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  pointer-events: none;
+}
+
 #headermain {
   width: min(90vw, 620px);
   max-width: 620px;
@@ -805,6 +817,10 @@ body {
 .lightbox-close,
 .lightbox-nav {
   position: absolute;
+  /* the figure has a transform, so it makes its own stacking context and
+     paints over anything before it in the DOM -- without this the prev
+     button sits behind the image while next sits in front of it */
+  z-index: 2;
   display: grid;
   place-items: center;
   width: 46px;
@@ -857,6 +873,7 @@ body {
 
 .lightbox-counter {
   position: absolute;
+  z-index: 2;
   bottom: clamp(16px, 2.5vw, 28px);
   left: 50%;
   transform: translateX(-50%);
@@ -1099,14 +1116,30 @@ body.lightbox-open {
   background: color-mix(in srgb, var(--accent) 5%, transparent);
 }
 
-/* ── Wrapper: enhanced blur + outer glow ─── */
+/* ── Wrapper: glass tint + outer glow ─────
+   Two knobs for how much of the falling-component background reads
+   through the card. --card-tint is how much of the theme's wrapper
+   colour survives; --card-blur has the bigger effect, since a heavy
+   blur turns recognisable symbols into haze. */
 #wrapper {
-  backdrop-filter: blur(28px) saturate(175%);
-  -webkit-backdrop-filter: blur(28px) saturate(175%);
+  --card-tint: 72%;
+  --card-blur: 13px;
+  background-color: color-mix(in srgb, var(--wrapper-color) var(--card-tint), transparent);
+  backdrop-filter: blur(var(--card-blur)) saturate(165%);
+  -webkit-backdrop-filter: blur(var(--card-blur)) saturate(165%);
   box-shadow:
     0 28px 64px -16px rgba(0,0,0,.65),
     0 0 0 1px rgba(255,255,255,.07),
     0 0 100px -28px var(--wrapper-shadow);
+}
+
+/* On a phone the card covers nearly the whole screen, so almost none of
+   the background is visible around it -- it has to come through. */
+@media only screen and (max-width: 795px) {
+  #wrapper {
+    --card-tint: 52%;
+    --card-blur: 6px;
+  }
 }
 
 /* Bottom accent line on wrapper */

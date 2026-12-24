@@ -155,6 +155,51 @@ function buildlightbox(){
         if(event.key === 'ArrowLeft') stepLightbox(-1);
         if(event.key === 'ArrowRight') stepLightbox(1);
     });
+
+    // swipe, because the arrows are useless on a phone: sideways moves
+    // between images, a decisive pull downwards closes
+    var figure = lightbox.querySelector('.lightbox-figure');
+    var startX = 0, startY = 0, dx = 0, tracking = false, swiped = false;
+
+    lightbox.addEventListener('touchstart', function(event){
+        tracking = event.touches.length === 1;
+        swiped = false;
+        if(!tracking) return;
+        dx = 0;
+        startX = event.touches[0].clientX;
+        startY = event.touches[0].clientY;
+    }, {passive: true});
+
+    lightbox.addEventListener('touchmove', function(event){
+        if(!tracking || event.touches.length !== 1) return;
+        dx = event.touches[0].clientX - startX;
+        if(Math.abs(dx) > 10) swiped = true;
+        // the image follows the thumb so the gesture feels connected
+        figure.style.transition = 'none';
+        figure.style.transform = 'scale(1) translateX(' + (dx * 0.35) + 'px)';
+    }, {passive: true});
+
+    function endswipe(event){
+        if(!tracking) return;
+        tracking = false;
+        figure.style.transition = '';
+        figure.style.transform = '';
+        if(!event.changedTouches || !event.changedTouches.length) return;
+        var dy = event.changedTouches[0].clientY - startY;
+        if(Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)){
+            stepLightbox(dx < 0 ? 1 : -1);
+        }else if(dy > 90 && dy > Math.abs(dx)){
+            destroymodal();
+        }
+    }
+    lightbox.addEventListener('touchend', endswipe, {passive: true});
+    lightbox.addEventListener('touchcancel', endswipe, {passive: true});
+
+    // a swipe that ends on the backdrop also fires a click, which would
+    // otherwise close the lightbox mid-gesture
+    lightbox.addEventListener('click', function(event){
+        if(swiped){ swiped = false; event.stopPropagation(); }
+    }, true);
 }
 
 function showLightbox(index){
