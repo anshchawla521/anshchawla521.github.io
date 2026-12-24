@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hovercraft 3D Viewer Demo</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&display=swap">
+<style>
+  :root { --bg:#1b1f22; --text:#fff; --accent:rgb(250,205,137); }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#0a090a; color:var(--text); font-family:Inter,sans-serif; padding:24px 16px; }
+  .wrap { max-width:900px; margin:0 auto; }
+  h2 { margin:0 0 8px; }
+  p { color:#ccc; line-height:1.5; }
+  .viewer { position:relative; width:100%; aspect-ratio:16/10; background:radial-gradient(circle at 50% 40%,#2c3238,#101214);
+            border:1px solid whitesmoke; border-radius:12px; overflow:hidden; box-shadow:0 0 18px rgba(250,205,137,.35); }
+  .viewer canvas { display:block; width:100%; height:100%; cursor:grab; }
+  .viewer.drag { outline:3px dashed var(--accent); }
+  .bar { position:absolute; top:10px; right:10px; display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; }
+  .bar button { background:rgba(27,31,34,.8); color:#fff; border:1px solid #666; border-radius:6px; padding:6px 10px; cursor:pointer; font:inherit; font-size:13px; }
+  .bar button:hover, .bar button.on { border-color:var(--accent); color:var(--accent); }
+  .hint { position:absolute; bottom:10px; left:12px; font-size:12px; color:#aaa; pointer-events:none; }
+  .load { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; background:#101214; color:#aaa; transition:opacity .4s; }
+  .load.hide { opacity:0; pointer-events:none; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="wrap">
+  <h2>Hovercraft</h2>
+  <p>Interactive 3D model — drag to rotate, scroll to zoom, right-drag to pan. This demo uses a placeholder hovercraft;
+     you can drop your own <b>.stl</b> file onto the viewer to preview it.</p>
+  <div class="viewer" id="viewer">
+    <div class="load" id="load">Loading 3D viewer…</div>
+    <div class="bar">
+      <button id="bRot" class="on">Auto-rotate</button>
+      <button id="bWire">Wireframe</button>
+      <button id="bExp">Exploded</button>
+      <button id="bReset">Reset view</button>
+    </div>
+    <div class="hint">Drag &amp; drop an .stl here</div>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { STLLoader } from 'three/addons/loaders/STLLoader.js';
+
+const el = document.getElementById('viewer');
+const renderer = new THREE.WebGLRenderer({ antialias:true, alpha:true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+el.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 1000);
+const home = new THREE.Vector3(4.5, 3, 5.5);
+camera.position.copy(home);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 1.5;
+controls.target.set(0, 0.3, 0);
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x222233, 0.9));
+const key = new THREE.DirectionalLight(0xfff0dd, 1.6); key.position.set(5, 8, 4); scene.add(key);
+const rim = new THREE.DirectionalLight(0x66ccff, 0.8); rim.position.set(-6, 3, -5); scene.add(rim);
+
+const grid = new THREE.GridHelper(12, 24, 0x555555, 0x2a2a2a);
+grid.position.y = -0.5; scene.add(grid);
+
+const model = new THREE.Group(); scene.add(model);
+const mats = [];
+const mat = (color, o={}) => { const m = new THREE.MeshStandardMaterial({ color, roughness:.45, metalness:.2, ...o }); mats.push(m); return m; };
+
+// Placeholder hovercraft: built from parts so "Exploded" works.
+const parts = [];
+function add(mesh, name, explode) { mesh.userData.base = mesh.position.clone(); mesh.userData.explode = explode; model.add(mesh); parts.push(mesh); return mesh; }
+
+function buildDemo() {
+  const body = new THREE.Mesh(new THREE.BoxGeometry(3, .25, 2).translate(0,0,0), mat(0xfacd89));
+  add(body, 'base', new THREE.Vector3(0, 0, 0));
+  const skirt = new THREE.Mesh(new THREE.TorusGeometry(1.45, .18, 12, 40).rotateX(Math.PI/2).scale(1, 1, .75), mat(0x333840));
+  skirt.position.y = -.2; add(skirt, 'skirt', new THREE.Vector3(0, -1.2, 0));
+  const lift = new THREE.Mesh(new THREE.CylinderGeometry(.6, .6, .15, 32), mat(0x00cccc));
+  lift.position.set(-.3, .2, 0); add(lift, 'lift fan', new THREE.Vector3(0, 1.2, 0));
+  const duct = new THREE.Mesh(new THREE.CylinderGeometry(.7, .7, .5, 32, 1, true), mat(0x888d94, { side:THREE.DoubleSide }));
+  duct.position.set(-.3, .35, 0); add(duct, 'duct', new THREE.Vector3(0, .6, 0));
+  for (const z of [-.5, .5]) {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(.45, .45, .15, 28).rotateZ(Math.PI/2), mat(0xfa75ba));
+    m.position.set(1.65, .45, z); m.rotation.y = 0; add(m, 'thrust', new THREE.Vector3(1.5, .5, z * 2));
+  }
+  const pcb = new THREE.Mesh(new THREE.BoxGeometry(.8, .06, .5), mat(0x1c7a3a));
+  pcb.position.set(.8, .22, 0); add(pcb, 'pcb', new THREE.Vector3(.5, 1.8, 0));
+  const bat = new THREE.Mesh(new THREE.BoxGeometry(.7, .25, .35), mat(0x2255cc));
+  bat.position.set(.9, .33, .7); add(bat, 'battery', new THREE.Vector3(.5, 1.2, 1.6));
+  return;
+}
+buildDemo();
+
+function frame() {
+  const box = new THREE.Box3().setFromObject(model);
+  const size = box.getSize(new THREE.Vector3()).length();
+  grid.position.y = box.min.y;
+  controls.target.copy(box.getCenter(new THREE.Vector3()));
+  const dir = home.clone().normalize();
+  camera.position.copy(controls.target).addScaledVector(dir, size * 1.4);
+}
+frame();
+
+// UI
+const bRot = document.getElementById('bRot'), bWire = document.getElementById('bWire'),
+      bExp = document.getElementById('bExp'), bReset = document.getElementById('bReset');
+bRot.onclick = () => bRot.classList.toggle('on', controls.autoRotate = !controls.autoRotate);
+bWire.onclick = () => { const on = bWire.classList.toggle('on'); mats.forEach(m => m.wireframe = on); };
+let exploded = 0, explodeTarget = 0;
+bExp.onclick = () => { explodeTarget = explodeTarget ? 0 : 1; bExp.classList.toggle('on', !!explodeTarget); };
+bReset.onclick = frame;
+
+// Drag & drop STL
+const loader = new STLLoader();
+el.addEventListener('dragover', e => { e.preventDefault(); el.classList.add('drag'); });
+el.addEventListener('dragleave', () => el.classList.remove('drag'));
+el.addEventListener('drop', e => {
+  e.preventDefault(); el.classList.remove('drag');
+  const f = e.dataTransfer.files[0];
+  if (!f || !/\.stl$/i.test(f.name)) return alert('Please drop an .stl file (STEP files must be converted to STL/GLB first).');
+  f.arrayBuffer().then(buf => {
+    const geo = loader.parse(buf);
+    geo.computeVertexNormals(); geo.center();
+    model.clear(); parts.length = 0; mats.length = 0;
+    const m = new THREE.Mesh(geo, mat(0xcfd4da));
+    m.rotation.x = -Math.PI / 2; // most CAD is Z-up
+    model.add(m);
+    explodeTarget = 0; bExp.classList.remove('on'); bExp.disabled = true;
+    frame();
+  });
+});
+
+function resize() {
+  const { clientWidth:w, clientHeight:h } = el;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(el); resize();
+
+renderer.setAnimationLoop(() => {
+  exploded += (explodeTarget - exploded) * 0.08;
+  for (const p of parts) p.position.copy(p.userData.base).addScaledVector(p.userData.explode, exploded);
+  controls.update();
+  renderer.render(scene, camera);
+});
+document.getElementById('load').classList.add('hide');
+</script>
+</body>
+</html>

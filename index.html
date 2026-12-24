@@ -34,9 +34,7 @@
         </script>
         
         <header id ="headermain" data-title="Ansh Chawla">
-            <div id = "logo">
-            <i class="fab fa-black-tie"></i>
-            </div>
+            <div id = "logo">AC</div>
             <div id = "content">
             <div id = "contentinner">
             <h1>Ansh Chawla</h1>
@@ -50,6 +48,21 @@
                 ><li><a href="#contact"><i class="far fa-id-card"></i> contact</a></li
             ></ul>
             </nav>
+            <div class="tech-tags">
+                <span>STM32</span>
+                <span>ESP32</span>
+                <span>Embedded C</span>
+                <span>Flight Controllers</span>
+                <span>FPV Drones</span>
+                <span>RC Planes</span>
+                <span>PCB Design</span>
+                <span>3D Printing &amp; CAD</span>
+                <span>Python</span>
+                <span>AI &amp; LLMs</span>
+                <span>MCP Servers</span>
+                <span>Raspberry Pi</span>
+                <span>DIY Everything</span>
+            </div>
         </header>
         <div id = "wrapper">
         <div id= "mainbuttons">
@@ -60,7 +73,11 @@
         <!-- Intro -->
         <article id="intro" class="sections" data-title="Intro">
             <h2><i class="far fa-arrow-alt-circle-right"></i>Intro</h2>
+            <div class="split">
+            <div class="split-media">
             <section class = "imagemain"><img data-src="../../images/intro2.jpg" alt="display picture" ></section>
+            </div>
+            <div class="split-body">
             <p>Hi , Myself Ansh Chawla currently doing a job in my dream company. From an early age I have had passion in electronics
                  and I made projects to solve house hold problems. I have even made a drone during my High School period and got into 
                  the FPV domain later in college. To know more about my work visit <a href="#projects">my projects page</a>.</p>
@@ -73,6 +90,8 @@
                     here</a>) and the second one was the we could reverse , this feature was really beneficial for saving your hovercraft when you are at the 
                     edge of the Arena. I would never forget that moment as standing there listening to the audience cheering for you as THE BEST moment.
                     </p>
+            </div>
+            </div>
         </article>
 
         
@@ -98,10 +117,15 @@
         <!--PROJECTS MAIN PAGE-->
         <article id="projects" class = "sections" data-title="Projects">
             <h2><i class="fab fa-android"></i>Projects</h2>
+            <div class="split">
+            <div class="split-media">
             <section class="imagemain"><img data-src="../../images/featured-project.jpg"  style="margin-bottom: 5px;" alt="Featured Project" ><p style="text-align:center; padding-bottom: 4px;">My Personal Lab Setup</p></section>
+            </div>
+            <div class="split-body">
             <h3>Projects</h3>
             <ul>
                 <!-- If a article doesn't exist with the class sections then automatically says under development -->
+                <li><a href="#planerepair">RC Plane Repair</a></li>
                 <li><a href="#SLIC">Soldering Iron Controller</a></li>
                 <li><a href="#CRSFHLA">CRSF protocol analyzer</a></li>
                 <li><a href="#DIYFC">DIYFC firmware</a></li>
@@ -120,7 +144,9 @@
                 <li><a href="#Drone">Drone</a></li>
                 <li><a href="#cycle" >My cycle with Lights and Speakers</a></li>
                 <li><a href="#Alien" >Light House of Alien Spaceship</a></li>
-                </ul> 
+                </ul>
+            </div>
+            </div> 
             
         
 
@@ -129,9 +155,13 @@
 
         <article id="sanitizationbot" class="sections" data-title="Self Sanitization Robot">
             <h2>Self Sanitization<br/>Robot</h2>
+            <div class="split">
+            <div class="split-media">
             <section class="imagemain">
-                <div id= "" class="video" data-videoid="hj7ngJJeOzc" ></div>
-            </section>			
+                <div class="video-frame"><div id= "" class="video" data-videoid="hj7ngJJeOzc" ></div></div>
+            </section>
+            </div>
+            <div class="split-body">			
             <p> So this project was started during the covid time in under the CSRC cell of my college to make a robot 
                 that could autonomously sanitize the hospitals as well as after the sanitization of hospital it should 
                 sanitize it-self so that we could avoid any sort of covid-19 virus spread. This project was made in 2 
@@ -140,22 +170,34 @@
                  got it fabricated from the industrial area, it had a custom tank inside this time and used misting nozzles 
                  rather than a agricultural sprayer for spraying the disinfectant. The new version also had sprayers pointing 
                  on itself so that it could spray the sanitizer on itself later.</p>
+            </div>
+            </div>
         </article>
 
         <article id="SLIC" class="sections" data-title="Soldering Iron Controller">
             <h2>Soldering Iron<br/>Controller</h2>
+            <div class="split">
+            <div class="split-media">
             <section class="imagemain"><img data-src="https://raw.githubusercontent.com/anshchawla521/DIY_T12_iron/master/files/3d%20model/top_PCB.png" alt="Soldering Iron Controller front image" style = "background-color: black;"></section>
             <section class="imagemain"><img data-src="https://raw.githubusercontent.com/anshchawla521/DIY_T12_iron/master/files/3d%20model/bottom_PCB.png" alt="Soldering Iron Controller front image" style = "background-color: black;"></section>
+            </div>
+            <div class="split-body">
             <p>So when i started this project my goal was to make a soldering iron controller which can support all sorts of tips from Hakko A1321 to JBC C210 and to make the PCB fit inside a Hakko 936 Soldering iron, and that is what i have accomplished as well. 
                 The project was based of some other youtuber's project but i had to make a lot of changes both in HW and SW to add support for all irons + make it commercial. One of my other goals was to make it portable that is why i added a XT60 
                 connector as well as USB-C PD support. The circuit is technically capable of going upto 50V DC and was designed with those sort of clearances in mind.  </p>
+            </div>
+            </div>
 
             <a href="https://github.com/anshchawla521/DIY_T12_iron"><p class="github-buttons"><i class="fab fa-github"></i>View on Github</p></a>
         </article>
 
         <article id="swayamsevika" class="sections" data-title="Swayam Sevika" >
             <h2 class="major">Swayam Sevika</h2>
+            <div class="split">
+            <div class="split-media">
             <section class="imagemain"><img data-src="../images/SwayamSevika/SS.jpg" alt="Main image of Swayam" ></section>
+            </div>
+            <div class="split-body">
             <p>So Basically this project was made by a team of people at PEC including me 
                 although the code was written by me with the help of other people in the team. 
                 The Bot is basically an advanced version of line follower with many failsafes implemented.</p><p> 
@@ -170,6 +212,8 @@
                    of about 3 days if it delivered 3 meals per day to 50 patients which could be easily extended.  			
                    				
             </p>
+            </div>
+            </div>
             <h2 class="major">News Articles</h2>
 
             <ul>
@@ -185,8 +229,14 @@
 
         <article id="DFPC" class= "sections" data-title="Device for people with cataplexy">
             <h2>Device for people with cataplexy</h2>
+            <div class="split">
+            <div class="split-media">
             <section class="imagemain"><img data-src="../images/DFPC/IMG_20210305_185947.jpg" alt="" /></section>
+            </div>
+            <div class="split-body">
             <p>This device was made to help people with cataplexy. So what happens in that people with cataplexy have brief loss of muscle control and can fall on there backs. So this project was made to as to prevent these people from hurting there spine when they fall,by inflating a cuff around there necks.</p>
+            </div>
+            </div>
             
 
             <h2>Image Gallery</h2>
@@ -202,25 +252,43 @@
 
         <article id="esp32cam" class="sections" data-title="Esp32 telegram Doorbell">
             <h2><i class="fas fa-bell"></i> ESP32 Smart doorbell</h2>
+            <div class="split">
+            <div class="split-media">
             <section class="imagemain"><img data-src="../images/Esp32/esp32.jpg" alt="Door Bell Picture" ></section>
+            </div>
+            <div class="split-body">
             <p>This is low cost smart doorbell which is based around an Esp32 micontroller which sends a photo of the person who rang the bell outside the door via Telegram Api.
                 It ties into a current doorbell system. </p>
                 <p>It detects the doorbell push via a circuit known as capacitive dropper which i used to power an optocoupler which then signals the microcontroller that someone has pushed the bell and hence the microcontroller takes a photo and sends it into a telegram group in which members of the house could be added.</p>
                 <p>I also added some configuration/test commands which could be sent to the microcontroller via telegram and debugging or testing could thus be done easily </p>
+            </div>
+            </div>
         </article>
         
 
         <article id="ACU" class="sections" data-title="Automatic Court Case Info Updater">
             <h2>Automatic Court Case Info Updater</h2>
+            <div class="split">
+            <div class="split-media">
             <section class="imagemain"><img data-src="../images/ACU/ACU.jpg" alt="" ><img data-src="../../images/ACU/ACU1.jpg" alt="" ></section>
+            </div>
+            <div class="split-body">
             <p>This was a python program I Wrote which did web scrapping on site of highcourt Chandigarh to gain info about different cases and then puts that into an excel file and also sets a reminder in google calander .I wrote this program to help my Mother and Father as they are lawyers. This program also deleted any repeated case entries, organised the case data in excel file neatly. It used Google's API's(calander and drive Api) .It used libraries such as Gspread , requests , pickle , google o-auth .   </p>
+            </div>
+            </div>
             <a href="https://github.com/anshchawla521/Automatic-Court-Case-Info-Updater"><p class="github-buttons"><i class="fab fa-github"></i>View on Github</p></a>
         </article>
 
         <article id="BSC" class= "sections" data-title="Bluetooth Solar Car">
             <h2>Bluetooth Solar Car</h2>
+            <div class="split">
+            <div class="split-media">
             <section class="imagemain"><img data-src="../images/BSC/BSC2.jpg" alt="" /></section>
+            </div>
+            <div class="split-body">
             <p>This was a car which had a solar panel on top for charging and powering of the car , it also has ultrasonic sensor in front of the car for detecting if someone comes in front while driving and deaccerlate the car to prevent accidents its was bluetooth controlled and the app was also made by me using the MIT app inventor tool. </p>
+            </div>
+            </div>
             
 
             <h2>Image Gallery</h2>
@@ -257,18 +325,30 @@
         
         <article id="AWL" class="sections" data-title="Automatic Washroom Lights">
             <h2>Automatic Washroom <br/>Lights</h2>
+            <div class="split">
+            <div class="split-media">
             <section class="imagemain"><img data-src="../images/AWL/AWL.jpg" alt="Automatic washroom lights image"></section>
+            </div>
+            <div class="split-body">
             <p>I wanted to make my washroom lights fully automatic so I set out on journey for finding how to make them automatic. I came up with a circuit based on 555 IC in Monostable configuration .I also added two limit switches one to detect if door was open or not ,and another one to detect If the door was locked or not. The monostable configuraton was used  because there exits a time gap from when a person would closes the washroom door and changes the door lock to engaged , for this time gap the lights should remain on soo i used monostable configuration.
                 but i slightly modified it so that the charging of the capacitor would only start when the door was closed and the lock wasn't engaged , had I not modified the circuit the lights would turnoff everynow and then for short interval of time because the capacitor would get charged and then suddenly discharged.   </p>
+            </div>
+            </div>
         </article>
 
         <article id="Drone" class="sections">
             <h2>Drone</h2>
-                <section class="imagemain">
-                    <div id= "" class="video" data-videoid="02by6Vlj6SE" data-starttime=6 data-endtime=64></div>
+                <div class="split">
+            <div class="split-media">
+            <section class="imagemain">
+                    <div class="video-frame"><div id= "" class="video" data-videoid="02by6Vlj6SE" data-starttime=6 data-endtime=64></div></div>
                 </section>
+            </div>
+            <div class="split-body">
             
             <p>I made this drone a while ago just for experimenting and learning but i have some projects in mind now for which this would be used which you would see on my site in future.</p>
+            </div>
+            </div>
         </article>
 
         <article id="Alien" class="sections" data-title="The Light House of Alien Spaceship">
@@ -279,10 +359,16 @@
 
         <article id="cycle" class="sections">
             <h2><i class="fas fa-biking"></i>Cycle</h2>
+            <div class="split">
+            <div class="split-media">
             <section class="imagemain">
-                <div id= "" class="video" data-videoid="KtBUBxPBDtw" data-starttime=6 data-endtime=63></div>
-            </section>				
+                <div class="video-frame"><div id= "" class="video" data-videoid="KtBUBxPBDtw" data-starttime=6 data-endtime=63></div></div>
+            </section>
+            </div>
+            <div class="split-body">				
             <p>This was my cycle to which I added lights and music system.I wanted myself to be visible in dark so that i could avoid accidents .I also didn't want to use earphones while riding as they can be dangerous so I added speakers as well </p>
+            </div>
+            </div>
         </article>
 
         <article id="CRSFHLA" class="sections">
@@ -293,13 +379,19 @@
         
         <article id="hover" class="sections">
             <h2>Hovercraft</h2>
+            <div class="split">
+            <div class="split-media">
             <section class="imagemain">
-                <div id= "" class="video" data-videoid="7LfIhM_mCa0"></div>
+                <div class="video-frame"><div id= "" class="video" data-videoid="7LfIhM_mCa0"></div></div>
             </section>
-            <section class="imagemain"><img data-src="https://raw.githubusercontent.com/anshchawla521/HOVERCRAFT_DIY_FC/refs/heads/main/assets/cad.png" alt="Hovercraft CAD image" style = "background-color: black;"></section>				
+            <section class="imagemain"><img data-src="https://raw.githubusercontent.com/anshchawla521/HOVERCRAFT_DIY_FC/refs/heads/main/assets/cad.png" alt="Hovercraft CAD image" style = "background-color: black;"></section>
+            </div>
+            <div class="split-body">				
             <p>This was a hovercraft made by a team of 5 people for the hovermania competition at IIT Kanpur. We unfortunately didn't win any prize but enjoyed the competition as well as Building this hovercraft.</p>
             <p>Some key features of the hovercraft that were added into the V2 were the reversing of the both motors, This allows us to create a suction on the ground, so that the competitor cannot push you over the edge. The reversing of the thrust motor allows you to go in the reverse direction which is useful if you get stuck in a corner. The hovercraft design also had ducts to capture air and redirect onto motor so as to cool the motor. </p>
             <p>This reversing of motor was only possible because we used DSHOT600 protocol for communicating with the ESC. This protocol was emulated/ works using timers of the STM32 in PWM mode alongside DMA(direct memory access) feature. So duty cycle numbers are loaded from the memory on the fly and the DSHOT600 signal is generated. This was quite hard as there was little to no documentation for the DSHOT600 protocol.</p>
+            </div>
+            </div>
 
             <a href="https://github.com/anshchawla521/Hovercraft/tree/5481b7b1e2bf73e062a64f624dbf1aa7c3c6dc86"><p class="github-buttons"><i class="fab fa-github" ></i>View V1 on Github </p></a>
             <a href="https://github.com/anshchawla521/HOVERCRAFT_DIY_FC/"><p class="github-buttons"><i class="fab fa-github" ></i>View V2 on Github </p></a>
@@ -310,20 +402,32 @@
 
         <article id="DIYFC" class="sections">
             <h2>DIYFC</h2>
+            <div class="split">
+            <div class="split-media">
             <section class="imagemain">
-                <div id= "" class="video" data-videoid="4IaC4JzNY4I"></div>
-            </section>				
+                <div class="video-frame"><div id= "" class="video" data-videoid="4IaC4JzNY4I"></div></div>
+            </section>
+            </div>
+            <div class="split-body">				
             <p>This was custom drone firmware for stm32f4 based flight controllers(FC). It was my major project during my B-Tech in Electronics. </p>
+            </div>
+            </div>
             <a href="https://github.com/anshchawla521/DIY_FC"><p class="github-buttons"><i class="fab fa-github"></i>View on Github</p></a>
         </article>
 
         <article id="autodrone" class="sections">
             <h2>Autonomous Drone</h2>	
+            <div class="split">
+            <div class="split-media">
             <section class="imagemain">
-                <div id= "" class="video" data-videoid="hkAw059E5FI"></div>
-            </section>			
+                <div class="video-frame"><div id= "" class="video" data-videoid="hkAw059E5FI"></div></div>
+            </section>
+            </div>
+            <div class="split-body">			
             <p>This was a drone made for the competition Flipkart grid 4.0 held in IIT madras. We were supposed to make a drone which could autonomously pickup and drop objects using aruco markers. We Firstly used a APM flight controller in combination with a raspberry pi 3 and made the raspberry pi 3 control the drone using PWM signals which are standard signals for many flight controllers. We switched between the PWM signals of the user and Raspberry pi using a mux with a duty cycle detector so that we could take control from raspberry pi wirelessly at any time. Later we left the APM flight controller and moved onto a custom FC using a teensy duino 4.0 for which we found a basic flight controller firmware online. We modified the firmware so that Raspberry pi could control it over I2C and it could receive height data over UART from 2 ultrasonic sensors connected to an arduino. Well you may ask Did we win the competition ? No we didn't , but did we learn and enjoy making that drone ? Absolutely Yes we loved it.</p>
             <p> This project ultimately lead to me taking up and making a <a href="#DIYFC">custom firmware</a> for drones from scratch</p>
+            </div>
+            </div>
 
             <h2>Image Gallery</h2>
             <section class = "imagegallery">
@@ -340,13 +444,52 @@
 
         </article>
 
+        <article id="planerepair" class="sections" data-title="RC Plane Repair">
+            <h2><i class="fas fa-plane"></i> RC Plane Repair</h2>
+            <div class="split">
+            <div class="split-media">
+            <section class="imagemain"><img data-src="../images/volantex-repair/phoenix-2400.jpg" alt="Volantex Phoenix 2400 after the repair"><p style="text-align:center; padding-bottom: 4px;">The Volantex Phoenix 2400 back in one piece</p></section>
+            </div>
+            <div class="split-body">
+            <p>If you ever meet me in person, this is the story I will end up telling you. I had made a <a href="#Drone">drone</a> back in class 10th (2017) on a basic F450 frame, but then the hobby went quiet for years. In the 4th year of my college (2022-23) I met Reeshav Chowdhury, who is two years junior to me and is now a very good friend, and he is the reason I got pulled back into it. Except this time it was not an F450, it was proper aeromodelling with fixed wing planes and Betaflight, carbon fibre frames, and STM32 microcontrollers which I ended up learning to program from scratch.</p>
+            <p>The first plane I bought was a Volantex Phoenix S, and its maiden flight is still the most terrifying ten minutes of my life. It was a windy day, Reeshav was flying after a long gap, and the plane just kept going further and further away until he could not bring it back. The worst part was that we had never tested the GPS return-to-home mode, so we did not even know which switch was bound to it. We just flicked a switch and hoped for the best. Two or three minutes later the plane came back on its own. I was standing there thinking "I just bought a 10k plane and you are telling me it is gone", and then it simply flew home. Best moment ever, and I was not even the one flying it.</p>
+            <p>Within a month of that we crashed it properly. The nose of these planes is a very thin plastic shell, so on impact the motor went straight into it and took the entire nose with it. By then I had bought a 3D printer and knew a little bit of CAD, so Reeshav told me to just make the nose myself. He walked me through it: measure the fuselage at different stations, draw a sketch for every cross section, and then loft through all of those sketches. That was the first plane I ever repaired, and it is also how I learnt that a crash is not the end of a plane.</p>
+            <p>The bigger one came much later. After moving to Bangalore I found out that a senior of ours, a common friend, was throwing away the bigger brother of my Phoenix S, a Volantex Phoenix 2400 with a 2.4 metre wingspan. He had crashed it, decided it was not airworthy any more, and was getting rid of a plane that costs around 24,000 rupees. I got it for free. I rode 40 kilometres to his place on an Activa with my friend Himanshu, and the two of us brought a 2.4 metre aeroplane back home on that scooter.</p>
+            <p>There was another three year gap between the two repairs, but this time I already knew what to do. The fuselage got rebuilt with fibreglass cloth and filler, and the nose cone and the motor mount were measured, modelled and 3D printed the same way Reeshav had taught me on the first plane. It has been flying very, very well ever since.</p>
+            </div>
+            </div>
+
+            <h2>Image Gallery</h2>
+            <section class="imagegallery">
+            <div class="column">
+            <img data-src="../images/volantex-repair/crashed-nose.jpg" alt="The crashed nose of the Volantex Phoenix">
+            <img data-src="../images/volantex-repair/printed-parts.jpg" alt="3D printed nose cone and motor mount next to the repaired fuselage">
+            </div>
+            <div class="column">
+            <img data-src="../images/volantex-repair/fuselage-repair.jpg" alt="Fuselage rebuilt with fibreglass cloth and filler">
+            </div>
+            </section>
+
+            <h2>How Solid It Came Out</h2>
+            <section class="imagemain">
+                <div class="video-frame"><div id= "" class="video" data-videoid="DBEbdwKEkik"></div></div>
+            </section>
+            <p>This is a clip I had sent to Reeshav right after the rebuild, showing him how rigid the repaired fuselage turned out, so excuse me talking to him in it.</p>
+        </article>
+
         <article id="lidardrone" class="sections">
             <h2>Altitude-hold drone</h2>
+            <div class="split">
+            <div class="split-media">
             <section class="imagemain">
-                <div id= "" class="video" data-videoid="ZPNwiZ4aJUg"></div>
-            </section>	
+                <div class="video-frame"><div id= "" class="video" data-videoid="ZPNwiZ4aJUg"></div></div>
+            </section>
+            </div>
+            <div class="split-body">	
             
             <p>After an unsuccessful attempt at making an <a href="#autodrone">autonomous drone</a> this was a successful attempt at making a Altitude-hold control drone.</p>
+            </div>
+            </div>
             <!-- <p style="font-size:xx-large"><a href="https://github.com/shashankmarch27/LIDAR-altitude-hold"><i class="fab fa-github"></i></a></p> -->
         </article>
 

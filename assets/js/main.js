@@ -65,15 +65,27 @@ function onYouTubeIframeAPIReady() {
      video.id = `player${player.length}`;
     //  console.log("found div");
     if(video.dataset.videoid){
+    var vars = {
+        'rel' : 0,
+        'autoplay' : 0,  // because no mute option available
+        'start': video.dataset.starttime,
+        'end': video.dataset.endtime
+    };
+    // YouTube refuses to play when origin doesn't match the page it is
+    // embedded in. This used to be hardcoded to the github.io domain, which
+    // made every video dead on a local dev server. file:// has no usable
+    // origin, so the parameter is simply left off there.
+    if(location.protocol === 'http:' || location.protocol === 'https:'){
+        vars.origin = location.origin;
+    }
     var temp =  new YT.Player( video.id , {
+         // the API defaults to stamping width="640" height="390" on the
+         // iframe; '100%' keeps those attributes from disagreeing with the
+         // .video-frame box the iframe is stretched into
+         width: '100%',
+         height: '100%',
          videoId: video.dataset.videoid,
-         playerVars: {
-             'rel' : 0,
-             'autoplay' : 0,  // because no mute option available
-             'start': video.dataset.starttime,
-             'end': video.dataset.endtime,
-             'origin': 'https://anshchawla521.github.io'
-         }
+         playerVars: vars
        });
     player.push(temp);
     }
@@ -102,67 +114,91 @@ function clos()
     
 }
 
-let scrollPosition = 0; // Variable to store the current scroll position
+// LIGHTBOX
+// The gallery preview used to be a div appended inside .imagegallery. Because
+// #wrapper has a backdrop-filter it acts as the containing block for fixed
+// children, so that preview was clipped inside the card and had to be faked
+// with a scrollTo. This builds one lightbox on <body> and reuses it for every
+// gallery, with prev/next, a caption and keyboard control.
+var lightbox = null;
+var lightboxImages = [];
+var lightboxIndex = 0;
+
+function buildlightbox(){
+    if(lightbox) return;
+
+    lightbox = document.createElement('div');
+    lightbox.className = 'lightbox';
+    lightbox.setAttribute('role', 'dialog');
+    lightbox.setAttribute('aria-modal', 'true');
+    lightbox.setAttribute('aria-label', 'Image preview');
+    lightbox.innerHTML =
+        '<button type="button" class="lightbox-close" aria-label="Close preview">&times;</button>' +
+        '<button type="button" class="lightbox-nav lightbox-prev" aria-label="Previous image">&#10094;</button>' +
+        '<figure class="lightbox-figure"><img alt=""><figcaption></figcaption></figure>' +
+        '<button type="button" class="lightbox-nav lightbox-next" aria-label="Next image">&#10095;</button>' +
+        '<div class="lightbox-counter"></div>';
+    document.body.appendChild(lightbox);
+
+    lightbox.querySelector('.lightbox-close').onclick = destroymodal;
+    lightbox.querySelector('.lightbox-prev').onclick = function(){ stepLightbox(-1); };
+    lightbox.querySelector('.lightbox-next').onclick = function(){ stepLightbox(1); };
+
+    // clicking the dimmed backdrop closes, clicking the photo itself does not
+    lightbox.addEventListener('click', function(event){
+        if(event.target === lightbox) destroymodal();
+    });
+
+    document.addEventListener('keydown', function(event){
+        if(!lightbox.classList.contains('is-open')) return;
+        if(event.key === 'Escape') destroymodal();
+        if(event.key === 'ArrowLeft') stepLightbox(-1);
+        if(event.key === 'ArrowRight') stepLightbox(1);
+    });
+}
+
+function showLightbox(index){
+    let source = lightboxImages[index];
+    if(!source) return;
+    lightboxIndex = index;
+
+    let single = lightboxImages.length < 2;
+    lightbox.querySelector('.lightbox-figure img').src = source.currentSrc || source.src || source.dataset.src;
+    lightbox.querySelector('.lightbox-figure figcaption').textContent = source.alt || '';
+    lightbox.querySelector('.lightbox-counter').textContent = single ? '' : (index + 1) + ' / ' + lightboxImages.length;
+    lightbox.querySelector('.lightbox-prev').hidden = single;
+    lightbox.querySelector('.lightbox-next').hidden = single;
+}
+
+function stepLightbox(step){
+    // wraps around, so the arrows are never dead ends
+    showLightbox((lightboxIndex + step + lightboxImages.length) % lightboxImages.length);
+}
 
 function createmodal(currentlocation){
-    // will check if a particular image is part of gallery class or not if yes add modal div in bottom line
-    if(document.getElementById(currentlocation).querySelector(".imagegallery")){
-    let imagegallery = document.getElementById(currentlocation).querySelector(".imagegallery");
-    if(!imagegallery.querySelector('.modal')){
-    let modal = document.createElement('div');
+    // will check if a particular image is part of gallery class or not
+    let gallery = document.getElementById(currentlocation).querySelector(".imagegallery");
+    if(!gallery) return;
 
-
-
-    let button = document.createElement('a');
-    button.onclick = destroymodal;
-    let icon = document.createElement('i');
-    icon.className = ("fas fa-times");
-    button.appendChild(icon);
-    modal.appendChild(button);
-
-
-
-    modal.classList.add('modal');
-    imagegallery.appendChild(modal);
-    modal.appendChild(document.createElement('img'));
-    imagegallery = imagegallery.querySelectorAll('img');
-    // console.log(imagegallery)
-    imagegallery.forEach(function(image){
-    image.onclick = function(){
-        // let modal = document.getElementsByClassName('modal');
-        // console.log(modal);
-
-        // Store the current scroll position
-        scrollPosition = window.scrollY;
-
-         // Scroll to the top of the page
-        window.scrollTo({ top: 20, behavior: 'smooth' });
-
-        // Show the modal and set the image source
-
-        modal.style.display = 'block';
-        modal.querySelector('img').src = this.src;
-        
-        
-    };
-});
-    }
+    buildlightbox();
+    let images = Array.from(gallery.querySelectorAll('img'));
+    images.forEach(function(image, index){
+        image.onclick = function(){
+            lightboxImages = images;
+            showLightbox(index);
+            lightbox.classList.add('is-open');
+            document.body.classList.add('lightbox-open');
+            lightbox.querySelector('.lightbox-close').focus();
+        };
+    });
 }
-}
+
 function destroymodal()
-{ 
-    if(document.getElementById(currentlocation).querySelector(".imagegallery")){
-        if(document.getElementById(currentlocation).querySelector(".imagegallery").querySelector('.modal')){
-            document.getElementById(currentlocation).querySelector(".imagegallery").querySelector(".modal").style.display = "none";
-
-            // Scroll back to the original position
-            window.scrollTo({ top: scrollPosition, behavior: 'smooth' });
-        }
-    }
+{
+    if(!lightbox) return;
+    lightbox.classList.remove('is-open');
+    document.body.classList.remove('lightbox-open');
 }
-
-
-
 
 function pausevideo(location){
     if(location && location !== "#"){
@@ -312,6 +348,7 @@ function checklink(){
 
 document.body.addEventListener('click', function (event) {
     // console.log("i am getting executed");
+    if (lightbox && lightbox.contains(event.target)) return; // lightbox sits outside #wrapper
     if (document.getElementById("main-body").contains(event.target) && 
         !document.getElementById("wrapper").contains(event.target)) 
     {
