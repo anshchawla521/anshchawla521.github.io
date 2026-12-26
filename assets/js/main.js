@@ -27,6 +27,14 @@ function loadYoutubeApi(){
 
 // pause the video if back button of browser is pressed
 window.addEventListener('popstate', function () {
+    // An open gallery owns the next back press. Opening it pushed a history
+    // entry, so popping that entry just closes the gallery and leaves the
+    // project section exactly where it was, instead of navigating out of it.
+    if(lightbox && lightbox.classList.contains('is-open')){
+        lightboxHistoryPushed = false;
+        hidelightbox();
+        return;
+    }
     // Redirect to a specific URL or page
     pausevideo(currentlocation)
 });
@@ -123,6 +131,8 @@ function clos()
 var lightbox = null;
 var lightboxImages = [];
 var lightboxIndex = 0;
+// true while the history entry pushed by an open gallery is still on the stack
+var lightboxHistoryPushed = false;
 
 function buildlightbox(){
     if(lightbox) return;
@@ -234,15 +244,39 @@ function createmodal(currentlocation){
             lightbox.classList.add('is-open');
             document.body.classList.add('lightbox-open');
             lightbox.querySelector('.lightbox-close').focus();
+            // Give the gallery its own history entry so the browser's (or the
+            // mouse's) back button closes it instead of leaving the project.
+            // The URL is unchanged, so this fires no hashchange and the router
+            // is left alone.
+            if(!lightboxHistoryPushed){
+                history.pushState({lightbox: true}, '', location.href);
+                lightboxHistoryPushed = true;
+            }
         };
     });
 }
 
-function destroymodal()
+// the actual hiding, with no history side effects
+function hidelightbox()
 {
     if(!lightbox) return;
     lightbox.classList.remove('is-open');
     document.body.classList.remove('lightbox-open');
+}
+
+// every UI way of closing (the X, Escape, the backdrop, a downward swipe)
+function destroymodal()
+{
+    if(!lightbox) return;
+    // Unwind the entry pushed on open rather than hiding directly, so the
+    // history stack is left as it was found and a later back press still
+    // walks the sections. popstate does the hiding.
+    if(lightboxHistoryPushed){
+        lightboxHistoryPushed = false;
+        history.back();
+        return;
+    }
+    hidelightbox();
 }
 
 function pausevideo(location){
@@ -350,7 +384,11 @@ function checklink(){
         // document.getElementById(currentlocation).style.visibility = "visible";
         document.getElementById(currentlocation).style.animation = "fade-in 0.8s forwards";
         document.getElementById(currentlocation).style.display = "block";
-        destroymodal();
+        // hide directly, never destroymodal(): this runs on every section
+        // change, and going through the history-aware close would fire a
+        // history.back() that bounces straight out of the section being opened
+        hidelightbox();
+        lightboxHistoryPushed = false;
 
         // document.getElementById("wrapper").style.visibility = "visible";
         // wrapper is the secondary window

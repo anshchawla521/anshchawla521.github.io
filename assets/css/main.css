@@ -755,8 +755,14 @@ body {
   inset: 0;
   z-index: 1000;
   display: flex;
+  /* the counter used to be absolutely pinned to the bottom, so a caption of
+     more than two lines grew down into it and the two overlapped. Stacking
+     the figure and the counter in one column makes that collision
+     impossible, whatever the caption length. */
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: clamp(10px, 1.6vw, 16px);
   padding: clamp(16px, 4vw, 54px);
   background: rgba(8, 10, 16, 0.9);
   backdrop-filter: blur(14px) saturate(120%);
@@ -780,6 +786,7 @@ body {
   align-items: center;
   gap: 14px;
   max-width: min(100%, 1180px);
+  min-height: 0; /* lets the photo shrink in the column instead of overflowing */
   transform: scale(0.96);
   transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -790,7 +797,9 @@ body {
 .lightbox-figure img {
   display: block;
   max-width: 100%;
-  max-height: calc(100vh - 170px);
+  /* the reserve covers the padding, the gaps, the counter and a caption of
+     up to about four lines -- raise it if captions ever get longer */
+  max-height: calc(100vh - 250px);
   width: auto;
   height: auto;
   object-fit: contain;
@@ -872,11 +881,8 @@ body {
 }
 
 .lightbox-counter {
-  position: absolute;
-  z-index: 2;
-  bottom: clamp(16px, 2.5vw, 28px);
-  left: 50%;
-  transform: translateX(-50%);
+  /* in the column flow, under the caption -- see the note on .lightbox */
+  flex: none;
   padding: 5px 15px;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.13);
@@ -962,7 +968,8 @@ body.lightbox-open {
     font-size: 1.15rem;
   }
   .lightbox-figure img {
-    max-height: calc(100vh - 150px);
+    /* captions wrap to more lines on a narrow screen, so reserve more */
+    max-height: calc(100vh - 225px);
   }
 }
 
