@@ -222,6 +222,22 @@ Put more `<img>` tags inside the same `<section>`:
 </section>
 ```
 
+### A photo that links to another project
+
+Wrap the `<img>` in an anchor pointing at the other section's id. The `display:block` keeps the
+anchor from adding a stray baseline gap under the picture. Put the same link in the caption too,
+so it is obvious the photo is clickable:
+
+```html
+<section class="imagemain">
+    <a href="#planerepair" style="display:block;"><img data-src="../images/myproject/main.jpg" alt="The finished thing"></a>
+    <p style="text-align:center; padding-bottom: 4px;">Built it twice — <a href="#planerepair">read the story</a></p>
+</section>
+```
+
+Only do this on a `.imagemain` photo. Gallery images already have a click handler that opens the
+fullscreen viewer, so wrapping one in a link fights that.
+
 ### An image gallery
 
 Clicking any of these opens the fullscreen viewer: arrow buttons and left/right keys on a desktop,
