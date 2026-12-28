@@ -126,6 +126,7 @@
             <h3>Projects</h3>
             <ul>
                 <!-- If a article doesn't exist with the class sections then automatically says under development -->
+                <li><a href="#fsi6s">FS-i6S OpenTX firmware</a></li>
                 <li><a href="#planerepair">RC Plane Repair</a></li>
                 <li><a href="#SLIC">Soldering Iron Controller</a></li>
                 <li><a href="#CRSFHLA">CRSF protocol analyzer</a></li>
@@ -153,6 +154,32 @@
 
         </article>
         <!--PROJECTS START HERE-->
+
+        <article id="fsi6s" class="sections" data-title="FS-i6S OpenTX Firmware">
+            <h2><i class="fas fa-microchip"></i> FS-i6S OpenTX Firmware</h2>
+            <div class="split">
+            <div class="split-media">
+            <section class="imagemain"><img data-src="../images/fsi6s/mainboard-stm32f072.jpg" alt="The FS_I6S_V3.0 main board, dated 2016/03/16, with a genuine ST STM32F072 and the blue ST-Link wires soldered on"><p style="text-align:center; padding-bottom: 4px;">The V3.0 board, with my ST-Link wires on it</p></section>
+            </div>
+            <div class="split-body">
+            <p>The FlySky FS-i6S is a touchscreen transmitter that ships with closed stock firmware. <a href="https://github.com/OpenI6X/opentx" target="_blank">OpenI6X</a> is an OpenTX 2.3 port for it, written by Janek and Mariano, and it is very good — but it targets a later board than mine. My radio is an <strong>FS_I6S_V3.0</strong> dated 2016/03/16, carrying a genuine ST STM32F072 where the upstream project expects an APM32F072 clone. So it needed a fork, and that fork is this project: the pin map measured and corrected for this board, ELRS/CRSF moved off the SWD pins, and a set of SWD tools for backing up and restoring the original FlySky firmware before you overwrite it.</p>
+            <p>Here is the part I actually want to say out loud: <strong>this firmware was entirely vibe coded.</strong> I did not write the C. Claude did — all of it. I described what I wanted, it read the OpenTX source, worked out what had to change for this board, wrote it, and told me what it had done and why. The base was never mine either: OpenTX underneath, OpenI6X on top of that, and the only layer that is ours is the thin one in between that tells a hardware-independent firmware where this particular board put its pins, and what has to be cut to fit in 128 KiB of flash and 16 KiB of RAM.</p>
+            <p>Where it fell down was hardware, and that is where I came in. Claude cannot see a board or put a probe on it. Every physical fact came from me: which pin was which, what the pads silkscreened TX and RX really connect to, which pins ELRS could be shifted onto, and reading the board photographs whenever it was unsure of what it was looking at. A good few of the ideas were mine as well. It is very easy to be confidently wrong about a pin from a datasheet alone, and more than once the answer only came from counting pins on the actual package.</p>
+            <p>Soldering the ST-Link on and wiring it up was mine too. It could not work out what the ST-Link's VCC pin was for — that pin senses the target's voltage rather than supplying it, which is obvious with the programmer in your hand and not at all obvious from the code. That one cost us time.</p>
+            <p>And it needed me sitting there. A couple of times a debug script halted the core and the radio locked up, and because the i6S latches its own power in software, the power button will not switch it off when that happens. The only way out is pulling the battery. A session that can turn the transmitter off is a session that needs a human next to it.</p>
+            <p>It is flashed and running. Touch, binding to a receiver, telemetry coming back, and USB joystick mode are all confirmed on the actual radio rather than assumed. 2S battery support is what I am working on next.</p>
+            </div>
+            </div>
+
+            <h2>Image Gallery</h2>
+            <section class="imagegallery">
+            <div class="column">
+            <img data-src="../images/fsi6s/interior-overview.jpg" alt="The whole transmitter opened up: both gimbals, the FS-I6S-VR-L and VR-R knob daughterboards, and the main board with the ST-Link wired in">
+            </div>
+            </section>
+
+            <a href="https://github.com/anshchawla521/Flysky-Open-I6S-"><p class="github-buttons"><i class="fab fa-github"></i>View on Github</p></a>
+        </article>
 
         <article id="sanitizationbot" class="sections" data-title="Self Sanitization Robot">
             <h2>Self Sanitization<br/>Robot</h2>
