@@ -5,9 +5,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## What this is
 
 Ansh Chawla's personal portfolio, a static site served by GitHub Pages from `master` at
-https://anshchawla521.github.io. No build step, no dependencies, no tests. Four files carry
-everything: `index.html`, `assets/css/main.css`, `assets/js/main.js`, and `assets/js/rain.js`
-(the background effect, independent of the rest).
+https://anshchawla521.github.io. No build step, no dependencies, no tests. Five files carry
+everything: `index.html`, `assets/css/main.css`, `assets/js/main.js`, `assets/js/rain.js`
+(the background effect, independent of the rest) and `assets/js/model.js` (the 3D viewer, loaded
+only on demand). `assets/js/vendor/` holds three.js verbatim; treat it as read-only.
 
 The design intent matters: the site is set up so that **adding content means editing only
 `index.html`**, by copy-pasting an existing section. CSS and JS handle all behaviour generically.
@@ -50,6 +51,23 @@ iframe carries `width="640" height="390"` attributes, which are presentational h
 `<div class="video-frame">`, which owns the box, radius, shadow and aspect ratio, and the iframe is
 absolutely stretched to fill it. Do not reintroduce width/height/max-width rules on
 `.imagemain iframe`.
+
+**3D models.** `<div class="model" data-model="...">` is a placeholder like `.video` is.
+`setupmodels()` in `main.js` gives it a button over its poster image and nothing else; only a press
+dynamically `import()`s `assets/js/model.js`, which pulls three.js and the `.glb`. Opening the
+section costs just the poster, which is the point -- do not move the viewer onto section open.
+three.js is vendored under `assets/js/vendor/three/` in the upstream directory layout (so the
+addons' relative imports resolve) and named by the importmap in `<head>`; the `.glb` is
+meshopt-compressed, so `MeshoptDecoder` must stay registered on the loader. The viewer handles
+wheel zoom itself and stops the event before OrbitControls sees it: OrbitControls scales a zoom
+step by `|deltaY|`, which differs by an order of magnitude between a notched mouse and a trackpad.
+Pinch-to-zoom still goes through OrbitControls, so `enableZoom` must stay on.
+The hovercraft's foam hull and skirt are hand-made and in no CAD file; they are generated from
+the photos and shipped in the same `.glb`, with `alphaMode: BLEND`. Any transparent material gets
+`depthWrite = false` on load, or the shell's own back faces reject each other and it reads as a
+flat sheet instead of a volume. The canvas is appended
+after the controls, so the controls need their `z-index` or the canvas silently eats their clicks.
+GitHub Pages gzips the JS but not the `.glb`.
 
 **Background canvas.** `assets/js/rain.js` draws falling schematic components onto
 `<canvas id="rain">`, the first element in `<body>`, sitting at `z-index: -1` with
@@ -103,6 +121,10 @@ live. Use `var(--accent)`, `var(--text-color)` etc. rather than literal colours.
   `<ul>` moved inside `.split-body` once already and broke every one of those rules.
 - `pausevideo()` assumes any `.video` element maps to a YouTube player it created. Never put
   `class="video"` on a plain HTML5 `<video>` tag.
-- `onYouTubeIframeAPIReady()` calls `videoQueue.pop()` while iterating `videoQueue` with `forEach`,
-  which skips entries. It happens to work because no section currently has two YouTube videos
-  queued at once. Fix the queue if you add one.
+- `onYouTubeIframeAPIReady()` drains `videoQueue` with one `splice` before iterating, and must keep
+  doing so. It used to `pop()` mid-`forEach`, which skipped every second entry -- invisible until
+  `#hover` became the first section with two videos, which silently got no second player.
+- Player ids and the `player[]` array are a hand-rolled index: the id is `player<N>` where N is the
+  position in `player[]`, and `pausevideo()` parses N back out of the id. So never take an id out
+  of the sequence without a matching `player.push()` -- check `data-videoid` before assigning the
+  id, not after.

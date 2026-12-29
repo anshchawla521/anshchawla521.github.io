@@ -23,6 +23,21 @@
         <link rel="stylesheet" href="assets/css/resetstylesheet.css">
         <link rel="stylesheet" href="assets/css/main.css">
         <link rel="shortcut icon" href="images/icon.png" type="image/icon type">
+
+        <!-- Names three.js for the 3D model viewer. This map is inert on its
+             own: nothing here is fetched until assets/js/model.js is imported,
+             which only happens when a visitor presses "View in 3D". three.js is
+             vendored rather than pulled from a CDN so it rides the connection
+             the page already has instead of a fresh DNS + TLS round trip. -->
+        <script type="importmap">
+        {
+          "imports": {
+            "three": "./assets/js/vendor/three/build/three.module.min.js",
+            "three/addons/": "./assets/js/vendor/three/examples/jsm/"
+          }
+        }
+        </script>
+
         <title>Ansh Chawla</title>
     </head>
     
@@ -421,7 +436,11 @@
             <section class="imagemain">
                 <div class="video-frame"><div id= "" class="video" data-videoid="7LfIhM_mCa0"></div></div>
             </section>
-            <section class="imagemain"><img data-src="https://raw.githubusercontent.com/anshchawla521/HOVERCRAFT_DIY_FC/refs/heads/main/assets/cad.png" alt="The V2 hovercraft in Fusion 360: the thrust duct with its flow diverter vanes, the lift fan duct, the flight controller box and the battery holder" style = "background-color: black;"></section>
+            <section class="imagemain">
+                <div class="model" data-model="../models/hovercraft.glb" data-label="Spin it in 3D">
+                    <img data-src="../images/hovercraft/cad-poster.webp" alt="The V2 hovercraft: the yellow lift fan duct set into a translucent white foam hull on a blue skirt, with the yellow thrust duct, its grey vanes and white rudder panels behind">
+                </div>
+            </section>
             </div>
             <div class="split-body">				
             <p>This was a hovercraft made by a team of 5 people for the hovermania competition at IIT Kanpur. We unfortunately didn't win any prize but enjoyed the competition as well as Building this hovercraft.</p>
@@ -429,6 +448,11 @@
             <p>This reversing of motor was only possible because we used DSHOT600 protocol for communicating with the ESC. This protocol was emulated/ works using timers of the STM32 in PWM mode alongside DMA(direct memory access) feature. So duty cycle numbers are loaded from the memory on the fly and the DSHOT600 signal is generated. This was quite hard as there was little to no documentation for the DSHOT600 protocol.</p>
             </div>
             </div>
+
+            <h2>Testing Gone Horribly Wrong</h2>
+            <section class="imagemain">
+                <div class="video-frame"><div class="video" data-videoid="2Yryk9sa2o0"></div></div>
+            </section>
 
             <a href="https://github.com/anshchawla521/Hovercraft/tree/5481b7b1e2bf73e062a64f624dbf1aa7c3c6dc86"><p class="github-buttons"><i class="fab fa-github" ></i>View V1 on Github </p></a>
             <a href="https://github.com/anshchawla521/HOVERCRAFT_DIY_FC/"><p class="github-buttons"><i class="fab fa-github" ></i>View V2 on Github </p></a>

@@ -304,6 +304,76 @@ a leftover `id= ""` on the video div; it does nothing and you can leave it out o
 
 ---
 
+## A 3D model
+
+A model from Fusion can be dropped into a project the same way a video is — one placeholder div,
+no CSS or JS per project:
+
+```html
+<section class="imagemain">
+    <div class="model" data-model="../models/hovercraft.glb" data-label="Spin it in 3D">
+        <img data-src="../images/hovercraft/cad-poster.webp" alt="Describe the model, as you would a photo">
+    </div>
+</section>
+```
+
+| attribute | what it does |
+| --- | --- |
+| `data-model` | the `.glb` file, relative like every other path here |
+| `data-label` | button text; defaults to "View in 3D" |
+
+**Nothing 3D is downloaded until the button is pressed.** Opening the section costs only the poster
+image. The press then pulls three.js (`assets/js/vendor/three/`) and the `.glb` — about 340 kB the
+first time, and nothing at all on later presses or other projects, because three.js is then cached.
+That is the whole reason for the poster-and-button arrangement, so don't "simplify" it into loading
+the viewer when the section opens.
+
+The `<img>` inside is an ordinary deferred image — plain `data-src`, loaded by the same pass as
+every other picture. It is what visitors on a slow connection actually see, so it should be a good
+picture of the model in its own right, not a placeholder.
+
+### Making the .glb and its poster
+
+1. In Fusion, walk `rootComponent.allOccurrences` — **not** `rootComponent.occurrences`, which is
+   only the top level and silently drops everything nested. Take each body's mesh from
+   `body.meshManager.createMeshCalculator()`; on an `allOccurrences` proxy those vertices are
+   already in world space, so there are no occurrence transforms to apply and nothing can land in
+   the wrong place. Skip bodies with near-zero volume — decorative sub-millimetre detail costs
+   thousands of triangles and is invisible on a web page.
+2. Check each body against the bounding box Fusion reports for it, as *containment*, not equality:
+   for a rotated body Fusion inflates that box by transforming the corners of the local one, so it
+   is legitimately larger than the mesh. A body in the wrong space falls outside it, which is what
+   makes this check worth running.
+3. Merge them into one `.glb`, grouped by colour, one material per group. Match the colours to the
+   **photos of the real thing**, not to Fusion's default grey.
+4. Compress it:
+   ```
+   npx gltfpack -i raw.glb -o models/<name>.glb -cc -vp 11 -vn 8
+   ```
+   `-cc` is meshopt compression and is required — the viewer registers the meshopt decoder and
+   expects it. Add `-si <ratio>` to decimate only if the model is actually too big: the mesh
+   calculator's Normal quality is already far lighter than an STL export, and this model needed no
+   decimation at all. GitHub Pages does **not** gzip `.glb`, so the file size on disk is the real
+   download, unlike the JS next to it.
+5. If part of the real thing is hand-made and so in no CAD file — a foam hull, a skirt, a
+   cardboard mock-up — it is worth generating and shipping in the same `.glb`, coloured like the
+   real material and given an alpha below 1 with `alphaMode: BLEND`. It shows what the printed
+   parts sit inside without ever being mistaken for one of them. The viewer turns off depth
+   writing for any transparent material, so a translucent shell reads as a volume.
+6. For the poster, open the section locally, press the button, and screenshot the canvas once it
+   has framed itself. Save as WebP, around 1200 px wide. Keep the transparency — the frame's own
+   gradient shows through behind it and makes the swap to live 3D invisible.
+
+The viewer picks its own camera: it finds the model's long axis, stands off it, aims at the centre
+of the silhouette rather than of the bounding box (a lopsided model otherwise fits to its furthest
+edge and strands the other side in empty frame), and solves for the closest distance that still
+never clips. It opens still and close; pressing **Auto-rotate** eases the camera back to a wider
+distance first, because a long assembly sweeps a much bigger circle than it ever looks from one
+side. Wheel zoom is handled by the viewer rather than OrbitControls, whose step scales with
+`deltaY` and so behaves completely differently on a trackpad than on a notched mouse.
+
+---
+
 ## GitHub button
 
 ```html
@@ -347,6 +417,8 @@ shows a single still frame instead of animating for visitors whose system asks f
 - [ ] Opened it at `http://localhost:8000`, clicked into the project, clicked a gallery image, and
       pressed Escape
 - [ ] Narrowed the browser to phone width and checked it still stacks properly
+- [ ] If the project has a 3D model: opened the section and confirmed only the poster loads, then
+      pressed the button and confirmed the model appears, rotates and resets
 
 ---
 

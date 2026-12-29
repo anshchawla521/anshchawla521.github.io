@@ -65,42 +65,48 @@ function loadvideo(location){
 function onYouTubeIframeAPIReady() {
     isYoutubeReady = true;
 
-    if(videoQueue){
-    videoQueue.forEach(function(video , index){
-    
-    if(!video.id){
-    //if player doesnt exist make it exist
-     video.id = `player${player.length}`;
-    //  console.log("found div");
-    if(video.dataset.videoid){
-    var vars = {
-        'rel' : 0,
-        'autoplay' : 0,  // because no mute option available
-        'start': video.dataset.starttime,
-        'end': video.dataset.endtime
-    };
-    // YouTube refuses to play when origin doesn't match the page it is
-    // embedded in. This used to be hardcoded to the github.io domain, which
-    // made every video dead on a local dev server. file:// has no usable
-    // origin, so the parameter is simply left off there.
-    if(location.protocol === 'http:' || location.protocol === 'https:'){
-        vars.origin = location.origin;
-    }
-    var temp =  new YT.Player( video.id , {
-         // the API defaults to stamping width="640" height="390" on the
-         // iframe; '100%' keeps those attributes from disagreeing with the
-         // .video-frame box the iframe is stretched into
-         width: '100%',
-         height: '100%',
-         videoId: video.dataset.videoid,
-         playerVars: vars
-       });
-    player.push(temp);
-    }
- }
-videoQueue.pop();
-})
-}
+    // Empty the queue into a local list BEFORE walking it. This used to pop()
+    // from videoQueue inside the forEach that was iterating it, so forEach
+    // skipped every second entry. That was invisible while no section had more
+    // than one video queued at a time; the moment one did, the second player
+    // was simply never built.
+    var pending = videoQueue.splice(0, videoQueue.length);
+
+    pending.forEach(function(video){
+        if(video.id) return;            // this div already owns a player
+
+        // Check for a video id BEFORE claiming a player number. The other way
+        // round, a .video div with no data-videoid would take an id out of the
+        // sequence without a matching player.push(), and pausevideo() finds a
+        // player by parsing that number back out of the id -- so every later
+        // lookup would hit the wrong player.
+        if(!video.dataset.videoid) return;
+
+        var vars = {
+            'rel' : 0,
+            'autoplay' : 0,  // because no mute option available
+            'start': video.dataset.starttime,
+            'end': video.dataset.endtime
+        };
+        // YouTube refuses to play when origin doesn't match the page it is
+        // embedded in. This used to be hardcoded to the github.io domain, which
+        // made every video dead on a local dev server. file:// has no usable
+        // origin, so the parameter is simply left off there.
+        if(location.protocol === 'http:' || location.protocol === 'https:'){
+            vars.origin = location.origin;
+        }
+
+        video.id = `player${player.length}`;
+        player.push(new YT.Player( video.id , {
+            // the API defaults to stamping width="640" height="390" on the
+            // iframe; '100%' keeps those attributes from disagreeing with the
+            // .video-frame box the iframe is stretched into
+            width: '100%',
+            height: '100%',
+            videoId: video.dataset.videoid,
+            playerVars: vars
+        }));
+    });
 }
 
 
@@ -281,14 +287,20 @@ function destroymodal()
 
 function pausevideo(location){
     if(location && location !== "#"){
-    let videos = document.getElementById(location).querySelectorAll(".video"); // check if a video class exists in that section/div
+    // On popstate this is called with whatever the last hash was, which may
+    // name no article at all -- an invalid hash, or one typed by hand. Without
+    // this guard getElementById returns null and going back throws.
+    let section = document.getElementById(location);
+    let videos = section && section.querySelectorAll(".video"); // check if a video class exists in that section/div
     if(videos)
     {
         videos.forEach(function(video){
             if(video.id)
             {//player exists
-                
-                player[video.id.split("r")[1]].pauseVideo();
+                // the id is player<N> and N indexes player[]; guard anyway, so
+                // one half-built player can never break pausing the others
+                var p = player[video.id.split("r")[1]];
+                if(p && p.pauseVideo) p.pauseVideo();
             }
         });
 
@@ -303,6 +315,118 @@ function pausevideo(location){
 
 
 
+
+// 3D MODELS
+// <div class="model" data-model="..."> is a placeholder, exactly like .video is
+// for YouTube. It ships as a poster image plus a button and costs nothing else:
+// three.js and the .glb are only fetched when the button is pressed, so a
+// visitor who never asks for 3D never pays for it. The poster <img> carries a
+// normal data-src and is loaded by the same deferred-image pass as every other
+// image on the site.
+//
+// Resolved against main.js's own URL rather than the document, so the import
+// does not depend on which directory the page happens to be served from.
+var MODEL_VIEWER_URL = (function(){
+    var s = document.currentScript;
+    return s && s.src ? new URL('model.js', s.src).href : 'assets/js/model.js';
+})();
+
+function webglAvailable(){
+    try{
+        var c = document.createElement('canvas');
+        return !!(window.WebGLRenderingContext &&
+                  (c.getContext('webgl') || c.getContext('experimental-webgl')));
+    }catch(e){
+        return false;
+    }
+}
+
+function setupmodels(location){
+    var frames = document.getElementById(location).querySelectorAll(".model");
+    if(!frames || !frames.length) return;
+
+    frames.forEach(function(frame){
+        if(frame.dataset.ready) return;   // only ever wire a placeholder once
+        frame.dataset.ready = "1";
+
+        var status = document.createElement('p');
+        status.className = 'model-status';
+
+        if(!frame.dataset.model){
+            return;
+        }
+        if(!webglAvailable()){
+            // No button at all rather than one that fails: the poster already
+            // shows the model, so there is nothing to apologise for.
+            status.textContent = 'Your browser has no WebGL, so the still above is all there is.';
+            frame.appendChild(status);
+            return;
+        }
+
+        var button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'model-start';
+        var label = frame.dataset.label || 'View in 3D';
+        button.innerHTML = '<i class="fas fa-cube" aria-hidden="true"></i> ' + label;
+
+        // Say so up front on a metered or slow link instead of silently
+        // spending the visitor's data.
+        var conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+        if(conn && (conn.saveData || conn.effectiveType === '2g' || conn.effectiveType === 'slow-2g')){
+            status.textContent = 'Heads up: this is a big download on your connection.';
+            status.classList.add('is-warning');
+        }
+
+        var tools = document.createElement('div');
+        tools.className = 'model-tools';
+        tools.hidden = true;
+        tools.innerHTML =
+            '<button type="button" class="model-tool is-on" data-act="spin">Auto-rotate</button>' +
+            '<button type="button" class="model-tool" data-act="reset">Reset view</button>';
+
+        frame.appendChild(button);
+        frame.appendChild(status);
+        frame.appendChild(tools);
+
+        button.onclick = function(){
+            button.disabled = true;
+            button.innerHTML = 'Loading\u2026';
+            status.classList.remove('is-warning');
+            status.textContent = '';
+
+            import(MODEL_VIEWER_URL).then(function(mod){
+                return mod.mount(frame, {
+                    url: new URL(frame.dataset.model, document.baseURI).href,
+                    onProgress: function(event){
+                        if(event && event.lengthComputable && event.total){
+                            var pct = Math.round(event.loaded / event.total * 100);
+                            button.innerHTML = 'Loading\u2026 ' + pct + '%';
+                        }
+                    }
+                });
+            }).then(function(viewer){
+                frame.classList.add('is-live');
+                button.remove();
+                tools.hidden = false;
+
+                tools.querySelector('[data-act="reset"]').onclick = viewer.resetView;
+                var spin = tools.querySelector('[data-act="spin"]');
+                spin.classList.toggle('is-on', viewer.isAutoRotating());
+                spin.onclick = function(){
+                    var on = !viewer.isAutoRotating();
+                    viewer.setAutoRotate(on);
+                    spin.classList.toggle('is-on', on);
+                };
+            }).catch(function(err){
+                console.error('3D viewer failed', err);
+                button.disabled = false;
+                button.innerHTML = 'Retry 3D view';
+                status.textContent = 'The model could not be loaded. The still above still shows it.';
+                status.classList.add('is-warning');
+            });
+        };
+    });
+}
 
 window.onhashchange = checklink;
 window.onload = checklink;
@@ -412,7 +536,8 @@ function checklink(){
             }
         });
         createmodal(currentlocation);
-  
+        setupmodels(currentlocation);
+
 
     }else{
         //window.location.hash = '';
