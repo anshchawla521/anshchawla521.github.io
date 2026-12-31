@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Easter egg demo - plane crash</title>
+<style>
+  /* The colour9 theme the live site runs, so the demo reads like the real page. */
+  :root, body {
+    --bg-color: #1a2130;
+    --wrapper-color: rgba(240, 247, 255, 0.09);
+    --wrapper-shadow: rgba(140, 176, 245, 0.28);
+    --text-color: #f4f8ff;
+    --main-border-color: rgba(194, 220, 255, 0.65);
+    --accent: rgb(150, 190, 255);
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; min-height: 100%;
+    background: var(--bg-color);
+    color: var(--text-color);
+    font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 18px; padding: 24px; cursor: pointer;
+  }
+  #rain { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+  #wrapper {
+    width: min(640px, 92vw);
+    background: var(--wrapper-color);
+    border: 1px solid var(--main-border-color);
+    border-radius: 18px;
+    padding: 26px 30px;
+    backdrop-filter: blur(14px);
+    box-shadow: 0 0 26px var(--wrapper-shadow);
+    cursor: default;
+  }
+  #wrapper h1 { margin: 0 0 10px; font-size: 1.5rem; }
+  #wrapper p  { margin: 0 0 10px; line-height: 1.55; opacity: 0.88; }
+  #wrapper small { opacity: 0.6; }
+  .hint { text-align: center; max-width: 640px; line-height: 1.6; opacity: 0.8; }
+  .pips { display: flex; gap: 10px; }
+  .pips span {
+    width: 14px; height: 14px; border-radius: 50%;
+    border: 1px solid var(--main-border-color); transition: background .15s, transform .15s;
+  }
+  .pips span.on { background: var(--accent); transform: scale(1.25); }
+  .bar { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  button {
+    font: inherit; color: var(--text-color); background: rgba(255,255,255,0.08);
+    border: 1px solid var(--main-border-color); border-radius: 10px;
+    padding: 8px 16px; cursor: pointer;
+  }
+  button:hover { background: rgba(255,255,255,0.2); }
+</style>
+</head>
+<body id="main-body" class="color9-theme">
+
+<canvas id="rain"></canvas>
+
+<div id="wrapper">
+  <h1>A project section</h1>
+  <p>This card stands in for an open <code>.sections</code> article. Taps that land
+     in here are ignored, the same as on the real site.</p>
+  <p><small>Tap anywhere outside it five times, quickly.</small></p>
+</div>
+
+<p class="hint">Five taps on blank space within 1.4&nbsp;s of each other &rarr; a plane
+   dives in from the top-right corner, smoking, and detonates in the middle.</p>
+
+<div class="pips" id="pips"><span></span><span></span><span></span><span></span><span></span></div>
+
+<div class="bar">
+  <button id="fire">Fire it now</button>
+  <button id="toggle">Hide the card</button>
+</div>
+
+<script src="assets/js/rain.js"></script>
+<script src="assets/js/crash.js"></script>
+<script>
+  // Demo-only chrome: the tap counter and the two buttons.
+  var pips = Array.prototype.slice.call(document.querySelectorAll("#pips span"));
+  var clear = null;
+  document.addEventListener("crash:tap", function (e) {
+    pips.forEach(function (p, i) { p.classList.toggle("on", i < e.detail.taps); });
+    clearTimeout(clear);
+    clear = setTimeout(function () {
+      pips.forEach(function (p) { p.classList.remove("on"); });
+    }, 1500);
+  });
+  document.getElementById("fire").addEventListener("click", function () {
+    window.PlaneCrash.fire();
+  });
+  document.getElementById("toggle").addEventListener("click", function (e) {
+    var w = document.getElementById("wrapper");
+    var hidden = w.style.display === "none";
+    w.style.display = hidden ? "block" : "none";
+    e.target.textContent = hidden ? "Hide the card" : "Show the card";
+  });
+</script>
+</body>
+</html>

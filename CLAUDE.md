@@ -5,10 +5,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## What this is
 
 Ansh Chawla's personal portfolio, a static site served by GitHub Pages from `master` at
-https://anshchawla521.github.io. No build step, no dependencies, no tests. Five files carry
+https://anshchawla521.github.io. No build step, no dependencies, no tests. Six files carry
 everything: `index.html`, `assets/css/main.css`, `assets/js/main.js`, `assets/js/rain.js`
-(the background effect, independent of the rest) and `assets/js/model.js` (the 3D viewer, loaded
-only on demand). `assets/js/vendor/` holds three.js verbatim; treat it as read-only.
+(the background effect, independent of the rest), `assets/js/model.js` (the 3D viewer, loaded
+only on demand) and `assets/js/crash.js` (the easter egg, also independent). `assets/js/vendor/` holds three.js verbatim; treat it as read-only.
 
 The design intent matters: the site is set up so that **adding content means editing only
 `index.html`**, by copy-pasting an existing section. CSS and JS handle all behaviour generically.
@@ -68,6 +68,17 @@ the photos and shipped in the same `.glb`, with `alphaMode: BLEND`. Any transpar
 flat sheet instead of a volume. The canvas is appended
 after the controls, so the controls need their `z-index` or the canvas silently eats their clicks.
 GitHub Pages gzips the JS but not the `.glb`.
+
+**Easter egg.** `assets/js/crash.js` is self-contained in the same way `rain.js` is: it builds its
+own canvas on first use, installs its own capture-phase click listener, and deleting the file plus
+its `<script>` tag removes the feature. Five taps on blank space (outside `#wrapper`, not on
+anything clickable, not while a gallery is open) send an FT Cub diving in from the top-right
+corner, barrel-rolling, into an explosion and a caption. Smoke, fire and the flash are
+pre-rendered gradient sprites blitted with `drawImage`, like the rain symbols. The roll is a real
+rotation: points are held in body axes and projected as `y*cos(roll) + z*sin(roll)`, so flat
+plates (wing, tailplane, fin) go degenerate edge-on and take their thickness from the stroke
+width instead. Everything tunable lives in `CRASH` at the top, `timeScale` included, and the
+first tap outside an open section still closes it, as `main.js` has always done.
 
 **Background canvas.** `assets/js/rain.js` draws falling schematic components onto
 `<canvas id="rain">`, the first element in `<body>`, sitting at `z-index: -1` with
