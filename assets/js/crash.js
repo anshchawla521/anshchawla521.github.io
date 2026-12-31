@@ -16,17 +16,22 @@
     var CRASH = {
         taps: 5,            // taps on blank space needed to arm it
         tapWindow: 1400,    // ms allowed between taps before the count resets
-        diveMs: 2900,       // top-right corner to impact
-        rollTurns: 2.4,     // barrel rolls between rollFrom and the ground
-        rollFrom: 0.2,      // how far into the dive the roll starts
-        maxMs: 12000,       // hard stop, canvas is torn down by then
+        huntMs: 1600,       // crosshair sweeping the screen, before the plane
+        flightMs: 3400,     // the plane's whole run, entry to impact
+        rollTurns: 2.4,     // barrel rolls between the lock and the ground
+        lockAt: 0.42,       // how far into the run the crosshair locks on
+        maxMs: 14000,       // hard stop, canvas is torn down by then
 
         // the line that comes up out of the smoke afterwards
         caption: ["the first plane I ever helped build",
                   "Technoxian 2022, from Domino's pizza boxes, in under five hours"],
-        captionDelay: 800,  // ms after impact, once the fireball is past
-        captionHold: 5600,  // to the start of the fade out
-        captionFade: 620,
+        captionDelay: 900,  // ms after impact, once the fireball is past
+        links: [
+            { text: "PEC's write-up",
+              href: "https://pec.ac.in/events/pec-secured-1st-position-in-sixth-edition-of-the-technoxians-world-robotics-championship" },
+            { text: "a photo from the day",
+              href: "https://pec.ac.in/sites/default/files/styles/event/public/headline/images/Robotics_Championship_PEC22-2_0.JPG?itok=Tl4psXP_" }
+        ],
         shakeMs: 420,
         shakePx: 14,
         timeScale: 1,       // drop to ~0.15 to watch it frame by frame
@@ -38,12 +43,10 @@
     var running = false, lastFrame = 0;
     // clock is scaled ms since the trigger, so timeScale slows the whole
     // sequence -- dive, fireball and smoke -- by one number
-    var clock = 0, impactClock = 0, hit = false;
+    var clock = 0, impactClock = 0, hit = false, shot = false, noteUp = false;
     var smoke = [], fire = [], debris = [], rings = [], flash = 0;
     var path = null, plane = null;
     var sprites = {};
-    var textColour = "#f4f8ff";
-    var FONT = '"Inter", "Segoe UI", Roboto, Arial, sans-serif';
 
     // ---------------------------------------------------------------- sprites
 
@@ -131,33 +134,36 @@
 
     // ------------------------------------------------------------- trajectory
 
-    // A quadratic bezier from off the top-right corner to the middle of the
-    // screen. The control point sits low and right of the start, so the dive
-    // comes in shallow, steepens, and arrives nose-down rather than on a
-    // straight diagonal line.
+    // A cubic bezier in from the top-right corner: nearly flat at first, so
+    // the plane reads as cruising past, then steepening into the dive.
+    //
+    // Every leg of it runs leftwards on purpose. The aircraft is a side view
+    // rotated to its heading, so a heading that crossed over to the right
+    // would draw it upside down, and the only fix is to mirror it, which pops
+    // on the frame it happens. Keeping the whole approach on one side of the
+    // screen avoids needing that at all.
     function makePath() {
-        var tx = W * 0.5, ty = H * 0.5;
-        var sx = W + Math.max(W * 0.18, 140), sy = -Math.max(H * 0.22, 120);
         return {
-            p0: { x: sx, y: sy },
-            p1: { x: sx - (sx - tx) * 0.52, y: sy + (ty - sy) * 0.88 },
-            p2: { x: tx, y: ty }
+            p0: { x: W + Math.max(W * 0.16, 130), y: H * 0.10 },
+            p1: { x: W * 0.72, y: H * 0.11 },
+            p2: { x: W * 0.56, y: H * 0.22 },
+            p3: { x: W * 0.50, y: H * 0.50 }
         };
     }
 
     function at(p, t) {
-        var u = 1 - t;
+        var u = 1 - t, a = u * u * u, b = 3 * u * u * t, c = 3 * u * t * t, d = t * t * t;
         return {
-            x: u * u * p.p0.x + 2 * u * t * p.p1.x + t * t * p.p2.x,
-            y: u * u * p.p0.y + 2 * u * t * p.p1.y + t * t * p.p2.y
+            x: a * p.p0.x + b * p.p1.x + c * p.p2.x + d * p.p3.x,
+            y: a * p.p0.y + b * p.p1.y + c * p.p2.y + d * p.p3.y
         };
     }
 
     function tangent(p, t) {
-        var u = 1 - t;
+        var u = 1 - t, a = 3 * u * u, b = 6 * u * t, c = 3 * t * t;
         return {
-            x: 2 * u * (p.p1.x - p.p0.x) + 2 * t * (p.p2.x - p.p1.x),
-            y: 2 * u * (p.p1.y - p.p0.y) + 2 * t * (p.p2.y - p.p1.y)
+            x: a * (p.p1.x - p.p0.x) + b * (p.p2.x - p.p1.x) + c * (p.p3.x - p.p2.x),
+            y: a * (p.p1.y - p.p0.y) + b * (p.p2.y - p.p1.y) + c * (p.p3.y - p.p2.y)
         };
     }
 
@@ -306,6 +312,117 @@
         ctx.stroke();
     }
 
+    // ---------------------------------------------------------------- aim
+
+    // The crosshair is up before the plane is. It sweeps the screen at random
+    // while it has nothing to track, swings onto the aircraft when one turns
+    // up, lags behind it for a moment, and then locks: that lock is the shot,
+    // and it is what starts the smoke and the roll.
+    //
+    // It is a spring rather than a lerp, so it overshoots a target and settles
+    // instead of sliding to a stop. Stiffening the spring is the whole of the
+    // lock: 46 wanders, 240 is welded on.
+    var aim = null;
+
+    function startAim() {
+        aim = { x: W * 0.5, y: H * 0.42, vx: 0, vy: 0,
+                tx: 0, ty: 0, next: 0, lock: 0, pulse: 0, alpha: 0, gone: 0 };
+        wander();
+    }
+
+    function wander() {
+        aim.tx = W * (0.12 + Math.random() * 0.76);
+        aim.ty = H * (0.14 + Math.random() * 0.70);
+        aim.next = 240 + Math.random() * 340;
+    }
+
+    function stepAim(dt, target, locked) {
+        if (!aim) return;
+        aim.alpha = Math.min(1, aim.alpha + dt * 4);
+        if (target) {
+            aim.tx = target.x;
+            aim.ty = target.y;
+        } else {
+            aim.next -= dt * 1000;
+            if (aim.next <= 0) wander();
+        }
+        var k = locked ? 240 : 46, d = locked ? 24 : 9;
+        aim.vx += ((aim.tx - aim.x) * k - aim.vx * d) * dt;
+        aim.vy += ((aim.ty - aim.y) * k - aim.vy * d) * dt;
+        aim.x += aim.vx * dt;
+        aim.y += aim.vy * dt;
+        if (locked && aim.lock === 0) aim.pulse = 1;
+        aim.lock = Math.max(0, Math.min(1, aim.lock + (locked ? dt * 7 : -dt * 3)));
+        aim.pulse = Math.max(0, aim.pulse - dt * 2.2);
+        if (hit) aim.gone = Math.min(1, aim.gone + dt * 5);
+    }
+
+    function paintAim() {
+        if (!aim) return;
+        var a = aim.alpha * (1 - aim.gone);
+        if (a <= 0.01) return;
+
+        var L = aim.lock;
+        var r = 46 - 15 * L;
+        var jitter = (1 - L) * 1.5;
+        var x = aim.x + (Math.random() - 0.5) * jitter;
+        var y = aim.y + (Math.random() - 0.5) * jitter;
+
+        ctx.save();
+        ctx.globalCompositeOperation = "source-over";
+        ctx.lineCap = "butt";
+        ctx.lineJoin = "miter";
+        ctx.strokeStyle = L > 0.45 ? "#ff8a4c" : CRASH.colour;
+        ctx.globalAlpha = a * (0.55 + 0.45 * L);
+
+        // ring, in four arcs so the axes stay open
+        ctx.lineWidth = 1.4 + L;
+        for (var q = 0; q < 4; q++) {
+            var mid = q * Math.PI / 2 + Math.PI / 4;
+            ctx.beginPath();
+            ctx.arc(x, y, r, mid - 0.5, mid + 0.5);
+            ctx.stroke();
+        }
+
+        // ticks into the middle, and a dot once it has something
+        ctx.beginPath();
+        var inner = r * (0.42 + 0.2 * L), outer = r * 1.32;
+        ctx.moveTo(x - outer, y); ctx.lineTo(x - inner, y);
+        ctx.moveTo(x + inner, y); ctx.lineTo(x + outer, y);
+        ctx.moveTo(x, y - outer); ctx.lineTo(x, y - inner);
+        ctx.moveTo(x, y + inner); ctx.lineTo(x, y + outer);
+        ctx.stroke();
+        if (L > 0.2) {
+            ctx.globalAlpha = a * L;
+            ctx.fillStyle = "#ff8a4c";
+            ctx.beginPath();
+            ctx.arc(x, y, 2.1, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // corner brackets, which close in as it settles on the target
+        var b = r * (1.5 - 0.5 * L), arm = 8 + 3 * L;
+        ctx.globalAlpha = a * (0.4 + 0.6 * L);
+        ctx.lineWidth = 1.6 + L;
+        ctx.beginPath();
+        [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (s2) {
+            var bx = x + b * s2[0], by = y + b * s2[1];
+            ctx.moveTo(bx, by - arm * s2[1]); ctx.lineTo(bx, by);
+            ctx.lineTo(bx - arm * s2[0], by);
+        });
+        ctx.stroke();
+
+        // the snap, once
+        if (aim.pulse > 0) {
+            ctx.globalAlpha = a * aim.pulse * 0.6;
+            ctx.lineWidth = 2 * aim.pulse;
+            ctx.beginPath();
+            ctx.arc(x, y, r + (1 - aim.pulse) * 64, 0, Math.PI * 2);
+            ctx.stroke();
+        }
+        ctx.restore();
+    }
+
     // -------------------------------------------------------------- particles
 
     function addSmoke(x, y, vx, vy, r, life, sprite) {
@@ -348,84 +465,107 @@
         }
     }
 
-    // ---------------------------------------------------------------- caption
+    // ------------------------------------------------------------------ note
 
-    function rowFont(head, size) {
-        return (head ? "600 " : "") + (head ? size * 1.08 : size * 0.86) +
-               "px " + FONT;
+    // The line that comes up after the dust settles is a real element, not
+    // canvas text, so the links in it are links: focusable, right-clickable,
+    // and readable by anything that reads the page. It is attached to <body>
+    // for the same reason the lightbox is -- #wrapper has a backdrop-filter,
+    // which makes it the containing block for anything fixed inside it.
+    //
+    // It stays until it is dismissed, by the close button or Escape. An
+    // auto-hiding panel whose links disappear under the pointer is worse than
+    // one more click, and while it is open the tap counter ignores the page,
+    // so the egg cannot go off again behind it.
+    var note = null, noteStyle = null;
+
+    var NOTE_CSS =
+        ".crash-note{position:fixed;left:50%;top:58%;transform:translate(-50%,12px);" +
+        "z-index:10000;width:min(540px,92vw);box-sizing:border-box;" +
+        "padding:18px 44px 16px 22px;border-radius:16px;text-align:center;" +
+        "border:1px solid var(--main-border-color,rgba(255,255,255,0.35));" +
+        "background:rgba(8,11,18,0.86);backdrop-filter:blur(8px);" +
+        "color:var(--text-color,#f4f8ff);line-height:1.5;" +
+        "font-family:\"Inter\",\"Segoe UI\",Roboto,Arial,sans-serif;" +
+        "box-shadow:0 18px 50px rgba(0,0,0,0.55);opacity:0;" +
+        "transition:opacity .45s ease,transform .45s ease}" +
+        ".crash-note.is-open{opacity:1;transform:translate(-50%,0)}" +
+        ".crash-note b{display:block;font-size:1.05rem;font-weight:600;margin-bottom:5px}" +
+        ".crash-note span{display:block;font-size:.9rem;opacity:.82}" +
+        ".crash-note nav{margin-top:12px;display:flex;gap:18px;" +
+        "justify-content:center;flex-wrap:wrap}" +
+        ".crash-note a{color:var(--accent,#96beff);font-size:.85rem;" +
+        "text-decoration:none;border-bottom:1px solid transparent}" +
+        ".crash-note a:hover,.crash-note a:focus{border-bottom-color:currentColor}" +
+        ".crash-note button{position:absolute;top:8px;right:9px;width:28px;height:28px;" +
+        "padding:0;border:0;border-radius:50%;background:transparent;color:inherit;" +
+        "font:400 19px/1 inherit;opacity:.55;cursor:pointer}" +
+        ".crash-note button:hover,.crash-note button:focus{opacity:1;" +
+        "background:rgba(255,255,255,0.12)}";
+
+    function showNote() {
+        hideNote(true);
+        if (!noteStyle) {
+            noteStyle = document.createElement("style");
+            noteStyle.textContent = NOTE_CSS;
+            document.head.appendChild(noteStyle);
+        }
+
+        note = document.createElement("div");
+        note.className = "crash-note";
+
+        var head = document.createElement("b");
+        head.textContent = CRASH.caption[0] || "";
+        note.appendChild(head);
+        if (CRASH.caption[1]) {
+            var sub = document.createElement("span");
+            sub.textContent = CRASH.caption[1];
+            note.appendChild(sub);
+        }
+        if (CRASH.links && CRASH.links.length) {
+            var nav = document.createElement("nav");
+            CRASH.links.forEach(function (link) {
+                var a = document.createElement("a");
+                a.href = link.href;
+                a.textContent = link.text;
+                a.target = "_blank";
+                a.rel = "noopener noreferrer";
+                nav.appendChild(a);
+            });
+            note.appendChild(nav);
+        }
+
+        var close = document.createElement("button");
+        close.type = "button";
+        close.setAttribute("aria-label", "close");
+        close.textContent = "\u00d7";
+        close.addEventListener("click", function () { hideNote(); });
+        note.appendChild(close);
+
+        document.body.appendChild(note);
+        requestAnimationFrame(function () {
+            if (note) note.classList.add("is-open");
+        });
+        document.addEventListener("keydown", noteKey);
     }
 
-    // Wrapped against the real viewport, because the second line is long and
-    // a phone is not a laptop.
-    function layout(size) {
-        var rows = [], limit = W * 0.86, i, j;
-        for (i = 0; i < CRASH.caption.length; i++) {
-            // measure in the face the row is actually drawn in, or the first
-            // line wraps eight percent too late and the second too early
-            ctx.font = rowFont(i === 0, size);
-            var words = String(CRASH.caption[i]).split(" "), line = "";
-            for (j = 0; j < words.length; j++) {
-                var next = line ? line + " " + words[j] : words[j];
-                if (line && ctx.measureText(next).width > limit) {
-                    rows.push({ text: line, lead: i });
-                    line = words[j];
-                } else {
-                    line = next;
-                }
-            }
-            if (line) rows.push({ text: line, lead: i });
-        }
-        return rows;
+    function noteKey(e) {
+        if (e.key === "Escape" || e.key === "Esc") hideNote();
     }
 
-    function paintCaption(t) {
-        if (!CRASH.caption || !CRASH.caption.length || t < CRASH.captionDelay) return;
-        var u = t - CRASH.captionDelay, a;
-        if (u < CRASH.captionFade) a = u / CRASH.captionFade;
-        else if (u < CRASH.captionHold) a = 1;
-        else a = 1 - (u - CRASH.captionHold) / CRASH.captionFade;
-        if (a <= 0) return;
-
-        var size = Math.max(13, Math.min(21, W * 0.021));
-        var rows = layout(size);
-        var top = path.p2.y + Math.max(64, H * 0.11) + 7 * (1 - a);
-        var y = top;
-        var i, wide = 0, tall = 0;
-
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-
-        // A scrim, because the egg can go off over anything: the dark header,
-        // or a project photo with a bright sky in it.
-        for (i = 0; i < rows.length; i++) {
-            var lead = rows[i].lead === 0;
-            ctx.font = rowFont(lead, size);
-            wide = Math.max(wide, ctx.measureText(rows[i].text).width);
-            tall += size * (lead ? 1.75 : 1.45);
+    function hideNote(now) {
+        if (!note) return;
+        var old = note;
+        note = null;
+        document.removeEventListener("keydown", noteKey);
+        if (now) {
+            if (old.parentNode) old.parentNode.removeChild(old);
+            return;
         }
-        ctx.globalAlpha = a * 0.8;
-        ctx.fillStyle = "rgba(8, 11, 18, 1)";
-        ctx.beginPath();
-        var bw = wide + size * 2.4, bh = tall + size * 0.9;
-        if (ctx.roundRect) {
-            ctx.roundRect(W / 2 - bw / 2, top - size * 1.1, bw, bh, size * 0.7);
-        } else {
-            ctx.rect(W / 2 - bw / 2, top - size * 1.1, bw, bh);
-        }
-        ctx.fill();
-
-        ctx.shadowColor = "rgba(0, 0, 0, 0.75)";
-        ctx.shadowBlur = 10;
-        for (i = 0; i < rows.length; i++) {
-            var head = rows[i].lead === 0;
-            ctx.font = rowFont(head, size);
-            ctx.fillStyle = head ? textColour : CRASH.colour;
-            ctx.globalAlpha = a * (head ? 1 : 0.85);
-            ctx.fillText(rows[i].text, W / 2, y);
-            y += size * (head ? 1.75 : 1.45);
-        }
-        ctx.shadowBlur = 0;
-        ctx.globalAlpha = 1;
+        old.classList.remove("is-open");
+        setTimeout(function () {
+            if (old.parentNode) old.parentNode.removeChild(old);
+        }, 500);
     }
 
     // ------------------------------------------------------------------- loop
@@ -449,42 +589,63 @@
         }
 
         if (!hit) {
-            // dive: eased so it accelerates into the ground
-            var t = Math.min(clock / CRASH.diveMs, 1);
-            var e = t * t * (3 - 2 * t) * 0.35 + t * t * 0.65;
+            // Before the plane: the crosshair alone, sweeping the screen.
+            var flight = clock - CRASH.huntMs;
+            if (flight < 0) {
+                plane = null;
+                stepAim(dt, null, false);
+            } else {
+            var t = Math.min(flight / CRASH.flightMs, 1);
+            // mild acceleration, so the approach cruises and the dive doesn't
+            var e = t * (0.55 + 0.45 * t);
             var pos = at(path, e);
             var tan = tangent(path, e);
             var heading = Math.atan2(tan.y, tan.x);
-            // the airframe starts to tumble as it loses it
-            var wobble = Math.sin(e * 34) * 0.22 * e * e;
+            var locked = e >= CRASH.lockAt;
 
-            // It goes into the roll once it is committed to the dive and never
-            // comes out of it: rollTurns is deliberately not a whole number, so
-            // the ground arrives part way round rather than wings level.
-            var r = Math.max(0, (e - CRASH.rollFrom) / (1 - CRASH.rollFrom));
+            // the airframe only starts to tumble once it has been hit
+            var r = Math.max(0, (e - CRASH.lockAt) / (1 - CRASH.lockAt));
+            var wobble = Math.sin(e * 34) * 0.22 * r * r;
+
+            // rollTurns is deliberately not a whole number, so the ground
+            // arrives part way round rather than wings level
             var roll = Math.pow(r, 1.25) * Math.PI * 2 * CRASH.rollTurns;
             plane = { x: pos.x, y: pos.y, a: heading + wobble,
                       s: 0.9 + e * 0.55, roll: roll };
 
-            // smoke pours from the tail, more of it the closer it gets, and
-            // the spawn point swings with the roll so the trail corkscrews
-            var tailX = pos.x - Math.cos(plane.a) * 36 * plane.s;
-            var tailY = pos.y - Math.sin(plane.a) * 36 * plane.s;
-            var swirl = Math.sin(roll) * 9 * plane.s;
-            tailX += -Math.sin(plane.a) * swirl;
-            tailY += Math.cos(plane.a) * swirl;
-            var n = 1 + Math.round(e * 3);
-            for (var i = 0; i < n; i++) {
-                addSmoke(tailX + (Math.random() - 0.5) * 10,
-                         tailY + (Math.random() - 0.5) * 10,
-                         -Math.cos(plane.a) * 40 + (Math.random() - 0.5) * 50,
-                         -Math.sin(plane.a) * 40 - 20 - Math.random() * 40,
-                         7 + Math.random() * 10 + e * 12,
-                         0.9 + Math.random() * 1.1,
-                         e > 0.55 && Math.random() < 0.4 ? sprites.soot : sprites.smoke);
-            }
-            if (e > 0.4 && Math.random() < 0.5) {
-                addFire(tailX, tailY, 90, 0.22, 10 + Math.random() * 10);
+            // the crosshair chases the aircraft, and welds on at the lock
+            stepAim(dt, pos, locked);
+
+            if (locked) {
+                // the hit itself: one burst, the first frame past the lock
+                if (!shot) {
+                    shot = true;
+                    for (var h = 0; h < 16; h++) {
+                        addFire(pos.x, pos.y, 220, 0.3 + Math.random() * 0.25,
+                                10 + Math.random() * 16);
+                    }
+                }
+
+                // smoke pours from the tail, more of it the closer it gets,
+                // and the spawn point swings with the roll so it corkscrews
+                var tailX = pos.x - Math.cos(plane.a) * 36 * plane.s;
+                var tailY = pos.y - Math.sin(plane.a) * 36 * plane.s;
+                var swirl = Math.sin(roll) * 9 * plane.s;
+                tailX += -Math.sin(plane.a) * swirl;
+                tailY += Math.cos(plane.a) * swirl;
+                var n = 1 + Math.round(r * 3);
+                for (var i = 0; i < n; i++) {
+                    addSmoke(tailX + (Math.random() - 0.5) * 10,
+                             tailY + (Math.random() - 0.5) * 10,
+                             -Math.cos(plane.a) * 40 + (Math.random() - 0.5) * 50,
+                             -Math.sin(plane.a) * 40 - 20 - Math.random() * 40,
+                             7 + Math.random() * 10 + r * 12,
+                             0.9 + Math.random() * 1.1,
+                             r > 0.4 && Math.random() < 0.4 ? sprites.soot : sprites.smoke);
+                }
+                if (Math.random() < 0.5) {
+                    addFire(tailX, tailY, 90, 0.22, 10 + Math.random() * 10);
+                }
             }
 
             if (t >= 1) {
@@ -493,18 +654,21 @@
                 detonate(pos.x, pos.y);
                 plane = null;
             }
+            }
+        } else {
+            stepAim(dt, null, false);
         }
 
         step(dt);
         paint();
 
-        var since = clock - impactClock;
-        var captionOver = !CRASH.caption || !CRASH.caption.length ||
-            since > CRASH.captionDelay + CRASH.captionHold + CRASH.captionFade;
-        if (hit) paintCaption(since);
+        if (hit && !noteUp && clock - impactClock > CRASH.captionDelay) {
+            noteUp = true;
+            if (CRASH.caption && CRASH.caption.length) showNote();
+        }
 
         if (clock > CRASH.maxMs ||
-            (hit && captionOver &&
+            (hit && noteUp &&
              !smoke.length && !fire.length && !debris.length && !rings.length)) {
             running = false;
             unmount();
@@ -593,6 +757,8 @@
             ctx.restore();
         }
 
+        paintAim();
+
         // fire, flash and shockwave are additive
         ctx.globalCompositeOperation = "lighter";
         for (i = 0; i < fire.length; i++) {
@@ -612,7 +778,7 @@
             ctx.stroke();
         }
         if (flash > 0 && hit) {
-            puff(sprites.flash, path.p2.x, path.p2.y, 110 + (1 - flash) * 300, flash * 0.7);
+            puff(sprites.flash, path.p3.x, path.p3.y, 110 + (1 - flash) * 300, flash * 0.7);
         }
 
         ctx.globalAlpha = 1;
@@ -624,17 +790,17 @@
     function fire_() {
         if (running) return;
         if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-        var css = getComputedStyle(document.body);
-        var accent = css.getPropertyValue("--accent").trim();
+        var accent = getComputedStyle(document.body)
+            .getPropertyValue("--accent").trim();
         if (accent) CRASH.colour = accent;
-        var text = css.getPropertyValue("--text-color").trim();
-        if (text) textColour = text;
         mount();
         buildSprites();
         path = makePath();
         smoke = []; fire = []; debris = []; rings = [];
         flash = 0; plane = null;
-        clock = 0; impactClock = 0; hit = false;
+        clock = 0; impactClock = 0; hit = false; shot = false; noteUp = false;
+        hideNote(true);
+        startAim();
         running = true;
         lastFrame = performance.now();
         requestAnimationFrame(frame);
@@ -648,8 +814,9 @@
     // close an open section.
     function isBlank(el) {
         if (!el || el.nodeType !== 1) return true;
-        // an open gallery owns the whole screen, taps in it are not blank space
+        // an open gallery or note owns the screen, taps there are not blank
         if (document.body.classList.contains("lightbox-open")) return false;
+        if (note) return false;
         if (el.closest("a, button, input, textarea, select, label, .model, .video, #crash")) return false;
         var wrapper = document.getElementById("wrapper");
         if (wrapper && wrapper.contains(el) && wrapper.style.display !== "none") return false;
@@ -665,6 +832,23 @@
         if (CRASH.debug) console.log("crash taps", taps);
         document.dispatchEvent(new CustomEvent("crash:tap", { detail: { taps: taps, need: CRASH.taps } }));
         if (taps >= CRASH.taps) { taps = 0; fire_(); }
+    }, true);
+
+    // Clicking the same spot five times fast makes the browser do what a
+    // double and triple click normally mean, and select the paragraph under
+    // the cursor. Nobody is reading during a tap burst, so from the second
+    // tap on, blank space stops starting a selection and drops any the first
+    // taps already made. A single click still behaves normally, so text
+    // anywhere on the page can be selected as before.
+    function bursting() {
+        return taps > 0 && Date.now() - lastTap < CRASH.tapWindow;
+    }
+
+    document.addEventListener("mousedown", function (e) {
+        if (!bursting() || !isBlank(e.target)) return;
+        e.preventDefault();
+        var sel = window.getSelection && window.getSelection();
+        if (sel && sel.removeAllRanges) sel.removeAllRanges();
     }, true);
 
     window.PlaneCrash = { fire: fire_, config: CRASH };

@@ -72,13 +72,25 @@ GitHub Pages gzips the JS but not the `.glb`.
 **Easter egg.** `assets/js/crash.js` is self-contained in the same way `rain.js` is: it builds its
 own canvas on first use, installs its own capture-phase click listener, and deleting the file plus
 its `<script>` tag removes the feature. Five taps on blank space (outside `#wrapper`, not on
-anything clickable, not while a gallery is open) send an FT Cub diving in from the top-right
-corner, barrel-rolling, into an explosion and a caption. Smoke, fire and the flash are
-pre-rendered gradient sprites blitted with `drawImage`, like the rain symbols. The roll is a real
-rotation: points are held in body axes and projected as `y*cos(roll) + z*sin(roll)`, so flat
-plates (wing, tailplane, fin) go degenerate edge-on and take their thickness from the stroke
-width instead. Everything tunable lives in `CRASH` at the top, `timeScale` included, and the
-first tap outside an open section still closes it, as `main.js` has always done.
+anything clickable, not while a gallery or the note is open) run the sequence: a crosshair sweeps
+the screen for `huntMs`, an FT Cub flies in from the top-right, the crosshair chases and then
+locks on at `lockAt` — that lock is the shot, and it is what starts the smoke and the barrel roll —
+and the aircraft rolls into the middle of the screen and explodes.
+
+Smoke, fire and the flash are pre-rendered gradient sprites blitted with `drawImage`, like the
+rain symbols. The roll is a real rotation: points are held in body axes and projected as
+`y*cos(roll) + z*sin(roll)`, so flat plates (wing, tailplane, fin) go degenerate edge-on and take
+their thickness from the stroke width instead. The approach is a cubic bezier whose every leg
+runs leftwards on purpose: the aircraft is a side view rotated to its heading, so a heading that
+crossed to the right would draw it upside down and would have to be mirrored, which pops on the
+frame it happens.
+
+The line that comes up afterwards is a real element on `<body>` (`.crash-note`), not canvas text,
+so its links are links; it is dismissed by its close button or Escape, never on a timer, and the
+tap counter ignores the page while it is open. From the second tap of a burst, blank space stops
+starting a text selection, so five fast clicks don't select the paragraph under them. Everything
+tunable lives in `CRASH` at the top — text, links, timings, `timeScale` — and the first tap
+outside an open section still closes it, as `main.js` has always done.
 
 **Background canvas.** `assets/js/rain.js` draws falling schematic components onto
 `<canvas id="rain">`, the first element in `<body>`, sitting at `z-index: -1` with
